@@ -528,7 +528,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
         <span class="go">Abrir cadastro →</span>
       </button>
     </section>
-    <div class="periods" aria-label="Períodos"><span>Julho: posição de 03/08/2026</span><span>Agosto: fim do mês</span><span>Setembro: 30/09/2026</span><span>Out parcial: até 26/10/2026</span></div>
+    <div class="periods" id="periods-bar" aria-label="Períodos"><span>Julho: posição de 03/08/2026</span><span>Agosto: fim do mês</span><span>Setembro: 30/09/2026</span><span>Out parcial: até 26/10/2026</span></div>
   </div>
 
   <div id="view-an" style="display:flex;flex-direction:column;gap:16px" hidden>
@@ -597,7 +597,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     <section class="cons" id="cad" hidden></section>
     <div id="list"></div>
     <div class="empty-state" id="empty" hidden>Nenhum colaborador com esses filtros. Ajuste a seleção acima.</div>
-    <footer>Aproximando de zero: o saldo, positivo ou negativo, ficou mais perto de zero de setembro para outubro. Barras hachuradas indicam saldo negativo. A seta mostra se o número subiu ou desceu; a cor mostra se isso é bom ou ruim. Julho: posição de 03/08/2026. Out*: parcial, até 26/10/2026.</footer>
+    <footer id="main-footer">Aproximando de zero: o saldo, positivo ou negativo, ficou mais perto de zero de setembro para outubro. Barras hachuradas indicam saldo negativo. A seta mostra se o número subiu ou desceu; a cor mostra se isso é bom ou ruim. Julho: posição de 03/08/2026. Out*: parcial, até 26/10/2026.</footer>
     </div>
   </div>
 </div>
@@ -696,6 +696,17 @@ const STATUS = [
 const BADGE = { melhorando: "Aproximando de zero", piorando: "Afastando de zero", estavel: "Estável", novo: "Sem comparação" };
 const KIND = { melhorando: "good", piorando: "bad", estavel: "flat", novo: "new" };
 const outFechado = (() => { try { return localStorage.getItem("bh_out_fechado") === "1"; } catch(e) { return false; } })();
+// Atualiza labels estáticos no HTML conforme estado do mês fechado
+document.addEventListener("DOMContentLoaded", () => {
+  const pb = document.getElementById("periods-bar");
+  if (pb) pb.innerHTML = outFechado
+    ? "<span>Julho: posição de 03/08/2026</span><span>Agosto: fim do mês</span><span>Setembro: 30/09/2026</span><span>Outubro: mês fechado</span>"
+    : "<span>Julho: posição de 03/08/2026</span><span>Agosto: fim do mês</span><span>Setembro: 30/09/2026</span><span>Out parcial: até 26/10/2026</span>";
+  const ft = document.getElementById("main-footer");
+  if (ft) ft.textContent = outFechado
+    ? "Aproximando de zero: o saldo, positivo ou negativo, ficou mais perto de zero de setembro para outubro. Barras hachuradas indicam saldo negativo. A seta mostra se o número subiu ou desceu; a cor mostra se isso é bom ou ruim. Julho: posição de 03/08/2026."
+    : "Aproximando de zero: o saldo, positivo ou negativo, ficou mais perto de zero de setembro para outubro. Barras hachuradas indicam saldo negativo. A seta mostra se o número subiu ou desceu; a cor mostra se isso é bom ou ruim. Julho: posição de 03/08/2026. Out*: parcial, até 26/10/2026.";
+});
 const MS = ["Julho", "Agosto", "Setembro", outFechado ? "Outubro" : "Out parcial"];
 const SH = ["Jul", "Ago", "Set", outFechado ? "Out" : "Out*"];
 const BARC = ["var(--bar-old)", "var(--bar-mid)", "var(--bar-set)", "var(--bar-new)"];
@@ -709,7 +720,7 @@ const norm = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const byName = (a, b) => a.nome.localeCompare(b.nome, "pt-BR");
 const countBy = d => DATA.filter(e => e.departamento === d).length;
 const BANDS = [["Até 25h", m => m <= 1500], ["De 25h a 50h", m => m > 1500 && m <= 3000], ["Acima de 50h", m => m > 3000]];
-const REFS = ["Julho", "Agosto", "Setembro", "Out parcial"];
+const REFS = ["Julho", "Agosto", "Setembro", outFechado ? "Outubro" : "Out parcial"];
 const bandActive = () => state.bands.size > 0 || state.sign !== "" || state.ref !== 3;
 function bandOK(e) {
   if (!state.bands.size && !state.sign) return true;
@@ -953,7 +964,7 @@ function summary(list) {
   const w = k => cmp ? c[k] / cmp * 100 : 0;
   const both = list.filter(e => e.set_min !== null && e.out_min !== null);
   const sa = sum(both.map(e => Math.abs(e.set_min))), ss = sum(both.map(e => Math.abs(e.out_min)));
-  const note = cmp ? `Total a acertar: <b>${fmt(sa)}</b> em setembro e <b>${fmt(ss)}</b> em outubro (parcial)` : "Sem colaboradores com saldo nos dois meses nesta seleção";
+  const note = cmp ? `Total a acertar: <b>${fmt(sa)}</b> em setembro e <b>${fmt(ss)}</b> em outubro${outFechado ? "" : " (parcial)"}` : "Sem colaboradores com saldo nos dois meses nesta seleção";
   $("summary").innerHTML = `
     <div class="tile gauge">
       <div class="row"><span class="cap">Colaboradores aproximando de zero</span><span class="pct">${pct === null ? "–" : pct + "%"}</span></div>
@@ -1073,11 +1084,11 @@ function renderReport(list) {
   const frow = (cls, label, f, icon) => `<tr class="${cls}"><th colspan="2" scope="row">${label}</th>${cols.map(i => { const m = c[i], v = m.n ? f(m) : null; return `<td class="${i === 3 ? "cur" : ""}${v !== null && v < 0 ? " neg" : ""}">${icon && i && m.d !== null ? ic(m.d < 0 ? "good" : m.d > 0 ? "bad" : "") : ""}${v === null ? "–" : fmt(v)}</td>`; }).join("")}<td class="obs"></td></tr>`;
   box.innerHTML = `<div><h2>Relatório por colaborador</h2><div class="scope">${scopeHtml(list)}</div></div>
     <div class="how rl">${ic("good")}<span><b>Banco diminuiu</b> em relação ao mês anterior (melhora)</span>${ic("bad")}<span><b>Banco aumentou</b> em relação ao mês anterior (piora)</span><span>Sem ícone: igual ao mês anterior ou sem saldo para comparar</span></div>
-    <div class="tscroll"><table class="rtbl"><thead><tr><th>Colaborador</th><th>Departamento</th><th>Julho</th><th>Agosto</th><th>Setembro</th><th class="cur">Out parcial</th><th>Acordo / observação</th></tr></thead>
+    <div class="tscroll"><table class="rtbl"><thead><tr><th>Colaborador</th><th>Departamento</th><th>Julho</th><th>Agosto</th><th>Setembro</th><th class="cur">${outFechado ? "Outubro" : "Out parcial"}</th><th>Acordo / observação</th></tr></thead>
     <tbody>${rows}</tbody>
     <tfoot>${frow("fin", "Saldo final do mês", m => m.liq)}${frow("sub", "Crédito a compensar", m => m.cred)}${frow("sub", "Horas devidas (débito)", m => m.deb)}${frow("sub", "Total a acertar", m => m.tot, true)}
     <tr class="sub"><th colspan="2" scope="row">Colaboradores com saldo</th>${cols.map(i => `<td class="${i === 3 ? "cur" : ""}">${c[i].n || "–"}</td>`).join("")}<td class="obs"></td></tr></tfoot></table></div>
-    <p style="margin:0;font-size:11.5px;color:var(--fg-faint)">Saldo final do mês = soma dos saldos positivos e negativos de quem tem saldo no mês. Os ícones comparam cada mês com o anterior, pela distância do saldo até zero. No total a acertar, a comparação considera só quem tem saldo nos dois meses. Julho: posição de 03/08/2026. Out parcial: até 26/10/2026. Sem saldo no mês aparece com –.</p>`;
+    <p style="margin:0;font-size:11.5px;color:var(--fg-faint)">Saldo final do mês = soma dos saldos positivos e negativos de quem tem saldo no mês. Os ícones comparam cada mês com o anterior, pela distância do saldo até zero. No total a acertar, a comparação considera só quem tem saldo nos dois meses. Julho: posição de 03/08/2026.${outFechado ? "" : " Out parcial: até 26/10/2026."} Sem saldo no mês aparece com –.</p>`;
 }
 
 /* ---------- exportar PDF / JPG ---------- */
