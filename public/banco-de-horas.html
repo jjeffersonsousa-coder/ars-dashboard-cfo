@@ -695,8 +695,9 @@ const STATUS = [
 ];
 const BADGE = { melhorando: "Aproximando de zero", piorando: "Afastando de zero", estavel: "Estável", novo: "Sem comparação" };
 const KIND = { melhorando: "good", piorando: "bad", estavel: "flat", novo: "new" };
-const MS = ["Julho", "Agosto", "Setembro", "Out parcial"];
-const SH = ["Jul", "Ago", "Set", "Out*"];
+const outFechado = (() => { try { return localStorage.getItem("bh_out_fechado") === "1"; } catch(e) { return false; } })();
+const MS = ["Julho", "Agosto", "Setembro", outFechado ? "Outubro" : "Out parcial"];
+const SH = ["Jul", "Ago", "Set", outFechado ? "Out" : "Out*"];
 const BARC = ["var(--bar-old)", "var(--bar-mid)", "var(--bar-set)", "var(--bar-new)"];
 const state = { showLeave: true, bands: new Set(), sign: "", ref: 3, editing: null, draft: "", view: "home", depts: new Set(), names: new Set(), status: "", q: "", act: 0 };
 
@@ -863,7 +864,7 @@ function renderCons(list) {
   }).join("");
   const side = `<div class="cons-side">
       <div class="verdict ${v.k}">${esc(v.t)}</div>
-      <div><div class="stat-cap">Posição em 26/10 (parcial)</div>
+      <div><div class="stat-cap">${outFechado ? "Outubro (fechado)" : "Posição em 26/10 (parcial)"}</div>
         <div class="stat-row"><span>Crédito a compensar</span><b>${fmt(o.cred)}</b></div>
         <div class="stat-row"><span>Horas devidas (débito)</span><b class="${o.deb < 0 ? "neg" : ""}">${fmt(o.deb)}</b></div>
         <div class="stat-row"><span>Saldo líquido</span><b class="${o.liq < 0 ? "neg" : ""}">${fmt(o.liq)}</b></div>
@@ -925,7 +926,7 @@ function cardA(e) {
   });
   return `<article class="card cA">
     <div class="who"><h3 class="name">${esc(e.nome)}</h3>${deptLine(e)}</div>
-    <div><div class="cap2">Saldo em 26/10 (parcial)</div><div class="bigsaldo"><span class="n${e.out_min < 0 ? " neg" : ""}">${e.out_min === null ? "–" : fmt(e.out_min)}</span><span class="cd">${cdTag(e.out_min)}</span></div></div>
+    <div><div class="cap2">${outFechado ? "Outubro (fechado)" : "Saldo em 26/10 (parcial)"}</div><div class="bigsaldo"><span class="n${e.out_min < 0 ? " neg" : ""}">${e.out_min === null ? "–" : fmt(e.out_min)}</span><span class="cd">${cdTag(e.out_min)}</span></div></div>
     <div class="verdict ${v.k}">${esc(v.t)}</div>
     <div class="rt">${rows}</div>${sitBox(e)}</article>`;
 }
@@ -938,7 +939,7 @@ function cardB(e) {
   });
   return `<article class="card cB">
     <div class="top"><div class="who"><h3 class="name">${esc(e.nome)}</h3>${deptLine(e)}</div><span class="badge ${e.status}"><i></i>${BADGE[e.status]}</span></div>
-    <div><div class="cap2">Saldo em 26/10 (parcial)</div><div class="bigsaldo"><span class="n${e.out_min < 0 ? " neg" : ""}">${e.out_min === null ? "–" : fmt(e.out_min)}</span><span class="cd">${cdTag(e.out_min)}</span></div></div>
+    <div><div class="cap2">${outFechado ? "Outubro (fechado)" : "Saldo em 26/10 (parcial)"}</div><div class="bigsaldo"><span class="n${e.out_min < 0 ? " neg" : ""}">${e.out_min === null ? "–" : fmt(e.out_min)}</span><span class="cd">${cdTag(e.out_min)}</span></div></div>
     <div>${chart}<div class="chart-leg"><i></i>Meta: saldo 00:00</div></div>
     <div class="verdict ${v.k}">${esc(v.t)}</div>${sitBox(e)}</article>`;
 }
@@ -1463,6 +1464,10 @@ $("imp-confirm").addEventListener("click", () => {
   });
 
   try { localStorage.setItem("bh_data_overrides", JSON.stringify(overrides)); } catch(e) {}
+  // Marcar outubro como fechado se for importação de mês fechado de outubro
+  if (tipo === "novo" && $("imp-mes").value === "out") {
+    try { localStorage.setItem("bh_out_fechado", "1"); } catch(e) {}
+  }
   // Recalcular status e delta
   DATA.forEach(e => {
     const prev = e.set_min, cur = e.out_min;
