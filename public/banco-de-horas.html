@@ -1345,16 +1345,23 @@ $("imp-file").addEventListener("change", ev => { if (ev.target.files[0]) handleI
 $("imp-tipo").addEventListener("change", () => { const novoMes = $("imp-tipo").value === "novo"; $("imp-mes-wrap").style.display = novoMes ? "" : "none"; });
 
 function normNome(s) { return s ? s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim() : ""; }
+// Converte "HH:MM" ou "-HH:MM" para minutos; retorna null se não reconhecer
+function hhmmToMin(v) {
+  if (v === null || v === undefined || v === "") return null;
+  const s = String(v).trim();
+  const m = s.match(/^(-?)(\d+):(\d{2})$/);
+  if (!m) return null;
+  return (m[1] === "-" ? -1 : 1) * (parseInt(m[2]) * 60 + parseInt(m[3]));
+}
 function detectCols(headers) {
-  // Detectar coluna de nome
-  const nomeIdx = headers.findIndex(h => /nome|funcion|colabor|empregad/i.test(h));
-  // Detectar colunas de saldo em minutos
+  const nomeIdx = headers.findIndex(h => /^nome$|funcion|colabor|empregad/i.test(h));
+  // Suporte a colunas _min (formato legado) e coluna "Saldo" (formato ARS)
   const minCols = headers.map((h,i) => ({ h, i })).filter(x => /_min$/i.test(x.h));
-  // Detectar coluna de situação
+  const saldoIdx = headers.findIndex(h => /^saldo$/i.test(h));
+  const periodoIdx = headers.findIndex(h => /per[ií]odo/i.test(h));
   const sitIdx = headers.findIndex(h => /situa|observ|acordo/i.test(h));
-  // Detectar coluna de departamento
   const deptIdx = headers.findIndex(h => /depart/i.test(h));
-  return { nomeIdx, minCols, sitIdx, deptIdx };
+  return { nomeIdx, minCols, saldoIdx, periodoIdx, sitIdx, deptIdx };
 }
 function handleImpFile(file) {
   $("imp-file-label").textContent = file.name;
@@ -1363,20 +1370,41 @@ function handleImpFile(file) {
     try {
       const wb = XLSX.read(ev.target.result, { type: "array" });
       const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
-      if (!rows.length) { say("Arquivo vazio ou inválido."); return; }
-      const headers = rows[0].map(h => String(h).trim());
+      const allRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      if (!allRows.length) { say("Arquivo vazio ou inválido."); return; }
+      // Encontrar linha do cabeçalho (primeira com coluna "Nome")
+      let headerRowIdx = 0;
+      for (let i = 0; i < Math.min(allRows.length, 10); i++) {
+        const cols = allRows[i].map(h => String(h).trim());
+        if (cols.some(h => /^nome$|funcion|colabor|empregad/i.test(h))) { headerRowIdx = i; break; }
+      }
+      const headers = allRows[headerRowIdx].map(h => String(h).trim());
       const det = detectCols(headers);
       impDetected = det;
-      impRows = rows.slice(1).filter(r => r[det.nomeIdx]);
-      // Mostrar prévia
+      const dataRows = allRows.slice(headerRowIdx + 1).filter(r => {
+        const n = String(r[det.nomeIdx] || "").trim();
+        return n.length > 2 && !/banco de horas|periodo|saldo/i.test(n);
+      });
+      // Se layout ARS (Saldo HH:MM), deduplica por nome pegando o registro mais recente
+      if (det.saldoIdx >= 0 && det.minCols.length === 0) {
+        const seen = new Map();
+        dataRows.forEach(r => {
+          const nome = normNome(String(r[det.nomeIdx] || "").trim());
+          if (nome) seen.set(nome, r);
+        });
+        impRows = Array.from(seen.values());
+      } else {
+        impRows = dataRows;
+      }
       const preview5 = impRows.slice(0, 5);
-      const cols = [det.nomeIdx, ...det.minCols.map(c => c.i), det.sitIdx, det.deptIdx].filter(i => i >= 0);
-      const previewHtml = `<table><thead><tr>${cols.map(i => `<th>${esc(headers[i])}</th>`).join("")}</tr></thead><tbody>${preview5.map(r => `<tr>${cols.map(i => `<td>${esc(String(r[i] ?? ""))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      const previewCols = [det.nomeIdx, det.saldoIdx >= 0 ? det.saldoIdx : -1, ...det.minCols.map(c => c.i), det.periodoIdx, det.deptIdx].filter(i => i >= 0);
+      const previewHtml = `<table><thead><tr>${previewCols.map(i => `<th>${esc(headers[i])}</th>`).join("")}</tr></thead><tbody>${preview5.map(r => `<tr>${previewCols.map(i => `<td>${esc(String(r[i] ?? ""))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
       $("imp-preview").innerHTML = previewHtml;
-      $("imp-col-info").textContent = `Detectado: coluna nome="${headers[det.nomeIdx] || "não encontrada"}", colunas min: ${det.minCols.map(c => c.h).join(", ") || "não encontradas"}. ${impRows.length} registros encontrados.`;
+      const hasData = det.nomeIdx >= 0 && (det.minCols.length > 0 || det.saldoIdx >= 0);
+      const colInfo = det.saldoIdx >= 0 ? `coluna saldo="${headers[det.saldoIdx]}" (HH:MM)` : `colunas min: ${det.minCols.map(c => c.h).join(", ")}`;
+      $("imp-col-info").textContent = `Detectado: coluna nome="${headers[det.nomeIdx] || "não encontrada"}", ${colInfo || "não encontradas"}. ${impRows.length} registros encontrados.`;
       $("imp-preview-wrap").hidden = false;
-      $("imp-confirm").disabled = det.nomeIdx < 0 || !det.minCols.length;
+      $("imp-confirm").disabled = !hasData;
     } catch(e) { say("Erro ao ler arquivo: " + e.message); }
   };
   reader.readAsArrayBuffer(file);
@@ -1397,21 +1425,34 @@ $("imp-confirm").addEventListener("click", () => {
     const emp = dataMap[key];
     if (!emp) { skipped++; return; }
     const patch = {};
-    det.minCols.forEach(col => {
-      const v = row[col.i];
-      const num = typeof v === "number" ? v : parseInt(String(v).replace(/[^0-9\-]/g,""));
-      if (isNaN(num)) return;
-      if (tipo === "atual") {
-        // Atualiza o último mês existente (out) com os dados novos
-        patch.out_min = num;
-        patch.saldo_out = fmtSaldo(num);
-      } else {
-        // Adiciona novo mês usando o nome da coluna
-        const mes = col.h.replace(/_min$/i,"");
-        patch[`${mes}_min`] = num;
-        patch[`saldo_${mes}`] = fmtSaldo(num);
+    if (det.saldoIdx >= 0 && det.minCols.length === 0) {
+      // Layout ARS: coluna Saldo em HH:MM
+      const num = hhmmToMin(row[det.saldoIdx]);
+      if (num !== null) {
+        const mes = $("imp-mes").value || "out";
+        if (tipo === "atual") {
+          patch.out_min = num;
+          patch.saldo_out = fmtSaldo(num);
+        } else {
+          patch[`${mes}_min`] = num;
+          patch[`saldo_${mes}`] = fmtSaldo(num);
+        }
       }
-    });
+    } else {
+      det.minCols.forEach(col => {
+        const v = row[col.i];
+        const num = typeof v === "number" ? v : parseInt(String(v).replace(/[^0-9\-]/g,""));
+        if (isNaN(num)) return;
+        if (tipo === "atual") {
+          patch.out_min = num;
+          patch.saldo_out = fmtSaldo(num);
+        } else {
+          const mes = col.h.replace(/_min$/i,"");
+          patch[`${mes}_min`] = num;
+          patch[`saldo_${mes}`] = fmtSaldo(num);
+        }
+      });
+    }
     if (det.sitIdx >= 0 && row[det.sitIdx]) patch.situacao = String(row[det.sitIdx]).trim();
     if (Object.keys(patch).length) {
       Object.assign(emp, patch);
