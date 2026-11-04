@@ -462,6 +462,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     <button class="dk" type="button" data-go="relatorio">Relatório por Nome</button>
     <button class="dk" type="button" data-go="licencas">Férias e Licenças</button>
     <button class="dk" type="button" id="imp-btn">⬆ Importar</button>
+    <button class="dk" type="button" id="btn-out-fechado" style="display:${outFechado ? 'none' : ''}">✓ Marcar Out como fechado</button>
     <span class="xwrap" id="xwrap">
       <button class="dk xbtn" id="xbtn" type="button" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v8m0 0L5 7m3 3 3-3M3 13h10" style="fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"/></svg>Exportar</button>
       <div class="xmenu" id="xmenu" hidden>
@@ -1346,6 +1347,10 @@ $("st-list").addEventListener("click", ev => { const li = ev.target.closest(".op
 const IMP_MESES_LABEL = { jul:"Julho",ago:"Agosto",set:"Setembro",out:"Outubro",nov:"Novembro",dez:"Dezembro",jan:"Janeiro",fev:"Fevereiro",mar:"Março",abr:"Abril",mai:"Maio",jun:"Junho" };
 let impRows = null, impDetected = null;
 
+document.getElementById("btn-out-fechado").addEventListener("click", () => {
+  try { localStorage.setItem("bh_out_fechado", "1"); } catch(e) {}
+  location.reload();
+});
 $("imp-btn").addEventListener("click", () => { $("imp-modal-bg").hidden = false; impRows = null; impDetected = null; $("imp-preview-wrap").hidden = true; $("imp-confirm").disabled = true; $("imp-file-label").textContent = "Clique para selecionar ou arraste o arquivo Excel aqui"; });
 $("imp-cancel").addEventListener("click", () => { $("imp-modal-bg").hidden = true; });
 $("imp-modal-bg").addEventListener("click", ev => { if (ev.target === $("imp-modal-bg")) $("imp-modal-bg").hidden = true; });
