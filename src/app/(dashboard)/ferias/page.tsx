@@ -68,10 +68,10 @@ const DADOS_INICIAIS: Colaborador[] = [
   { id:"3311-163",  cod:"163",  empresa:"3311", nome:"Daniely Ferreira Mello",           proximoPeriodoAberto:"15/02/2023", periodoAquisitivo:"14/02/2024", diasDobro:0,  diasVenc:0,  diasVencidos:0,  limDiasVenc:"14/01/2025", periodos:[], idade:38, historicoImportado:"08/06/2026" },
   { id:"3311-1775", cod:"1775", empresa:"3311", nome:"Cleber Tavares Silva Eler",        proximoPeriodoAberto:"07/06/2023", periodoAquisitivo:"06/06/2024", diasDobro:60, diasVenc:30, diasVencidos:0,  limDiasVenc:"06/05/2025", periodos:[], idade:49, historicoImportado:"08/06/2026" },
   { id:"3311-1100", cod:"1100", empresa:"3311", nome:"Silvio Denante Spinola",           proximoPeriodoAberto:"11/06/2023", periodoAquisitivo:"10/06/2024", diasDobro:60, diasVenc:30, diasVencidos:0,  limDiasVenc:"10/05/2025", periodos:[], idade:64, historicoImportado:"08/06/2026" },
-  { id:"3311-1865", cod:"1865", empresa:"3311", nome:"Levi Jose Silveira da Silva",      proximoPeriodoAberto:"16/08/2024", periodoAquisitivo:"15/08/2025", diasDobro:0,  diasVenc:15, diasVencidos:0,  limDiasVenc:"15/07/2026", periodos:[], idade:20, historicoImportado:"08/06/2026" },
-  { id:"3311-1595", cod:"1595", empresa:"3311", nome:"Maria José da Silva Ferreira",     proximoPeriodoAberto:"15/09/2024", periodoAquisitivo:"14/09/2025", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"14/08/2026", periodos:[{ dias:30, inicio:"01/07/2026", abono:false, inicioGozo:null }], idade:57, historicoImportado:"08/06/2026" },
+  { id:"3311-1865", cod:"1865", empresa:"3311", nome:"Levi Jose Silveira da Silva",      proximoPeriodoAberto:"16/08/2025", periodoAquisitivo:"15/08/2026", diasDobro:0,  diasVenc:20, diasVencidos:0,  limDiasVenc:"15/07/2027", periodos:[], idade:20, historicoImportado:"09/12/2026" },
+  { id:"3311-1595", cod:"1595", empresa:"3311", nome:"Maria José da Silva Ferreira",     proximoPeriodoAberto:"15/09/2025", periodoAquisitivo:"14/09/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"14/08/2027", periodos:[], idade:57, historicoImportado:"09/12/2026" },
   { id:"3311-13163",cod:"13163",empresa:"3311", nome:"Admilson Donizete de Paula",       proximoPeriodoAberto:"18/09/2024", periodoAquisitivo:"17/09/2025", diasDobro:0,  diasVenc:15, diasVencidos:0,  limDiasVenc:"17/08/2026", periodos:[], idade:33, historicoImportado:"08/06/2026" },
-  { id:"3311-1720", cod:"1720", empresa:"3311", nome:"Francisco Alberto Barros",         proximoPeriodoAberto:"23/09/2024", periodoAquisitivo:"22/09/2025", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"22/08/2026", periodos:[{ dias:20, inicio:"13/07/2026", abono:false, inicioGozo:null },{ dias:10, inicio:"02/07/2026", abono:true, inicioGozo:null }], idade:51, historicoImportado:"08/06/2026" },
+  { id:"3311-1720", cod:"1720", empresa:"3311", nome:"Francisco Alberto Barros",         proximoPeriodoAberto:"23/09/2025", periodoAquisitivo:"22/09/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"22/08/2027", periodos:[], idade:51, historicoImportado:"09/12/2026" },
   { id:"3311-1774", cod:"1774", empresa:"3311", nome:"Odilon Augusto Ricardo",           proximoPeriodoAberto:"19/11/2024", periodoAquisitivo:"18/11/2025", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"18/10/2026", periodos:[{ dias:15, inicio:"17/08/2026", abono:false, inicioGozo:null },{ dias:15, inicio:"13/10/2026", abono:false, inicioGozo:null }], idade:46, historicoImportado:"08/06/2026" },
   { id:"3311-1862", cod:"1862", empresa:"3311", nome:"Lucas de Godoy da Silva",          proximoPeriodoAberto:"01/12/2024", periodoAquisitivo:"30/11/2025", diasDobro:0,  diasVenc:15, diasVencidos:0,  limDiasVenc:"30/10/2026", periodos:[], idade:23, historicoImportado:"08/06/2026" },
   { id:"3311-1198", cod:"1198", empresa:"3311", nome:"Marcelo de Carvalho da Silva",     proximoPeriodoAberto:"01/01/2025", periodoAquisitivo:"31/12/2025", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"30/11/2026", periodos:[{ dias:20, inicio:"14/09/2026", abono:false, inicioGozo:null },{ dias:10, inicio:"04/09/2026", abono:true, inicioGozo:null }], idade:52, historicoImportado:"08/06/2026" },
@@ -85,14 +85,14 @@ const DADOS_INICIAIS: Colaborador[] = [
   { id:"3311-1829", cod:"1829", empresa:"3311", nome:"Yago Jose da Silveira Silva",      proximoPeriodoAberto:"01/02/2025", periodoAquisitivo:"31/01/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"31/12/2026", periodos:[{ dias:20, inicio:"22/06/2026", abono:false, inicioGozo:null },{ dias:10, inicio:"13/07/2026", abono:true, inicioGozo:null }], idade:21, historicoImportado:"08/06/2026" },
   { id:"3311-1849", cod:"1849", empresa:"3311", nome:"Matheus Rodrigues da Silva",       proximoPeriodoAberto:"05/02/2025", periodoAquisitivo:"04/02/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"04/01/2027", periodos:[], idade:35, historicoImportado:"08/06/2026" },
   { id:"3311-1846", cod:"1846", empresa:"3311", nome:"Brayan Sabino da Silva",           proximoPeriodoAberto:"12/02/2025", periodoAquisitivo:"11/02/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"11/01/2027", periodos:[], idade:28, historicoImportado:"08/06/2026" },
-  { id:"3311-1855", cod:"1855", empresa:"3311", nome:"Jefferson de Sousa Santos",        proximoPeriodoAberto:"24/02/2025", periodoAquisitivo:"23/02/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"23/01/2027", periodos:[], idade:37, historicoImportado:"08/06/2026" },
+  { id:"3311-1855", cod:"1855", empresa:"3311", nome:"Jefferson de Sousa Santos",        proximoPeriodoAberto:"24/02/2025", periodoAquisitivo:"23/02/2026", diasDobro:25, diasVenc:30, diasVencidos:0,  limDiasVenc:"23/01/2027", periodos:[{ dias:30, inicio:"04/01/2027", abono:false, inicioGozo:null }], idade:37, historicoImportado:"09/12/2026" },
   { id:"3311-1789", cod:"1789", empresa:"3311", nome:"Raquel Gonçalves Leite de Souza", proximoPeriodoAberto:"01/03/2025", periodoAquisitivo:"28/02/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"28/01/2027", periodos:[{ dias:30, inicio:"01/12/2026", abono:false, inicioGozo:null }], idade:54, historicoImportado:"08/06/2026" },
   { id:"3311-1726", cod:"1726", empresa:"3311", nome:"Raimundo Francisco da Silva",      proximoPeriodoAberto:"09/03/2025", periodoAquisitivo:"08/03/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"08/02/2027", periodos:[], idade:51, historicoImportado:"08/06/2026" },
   { id:"3311-13162",cod:"13162",empresa:"3311", nome:"Gabrielle Silva Pereira",          proximoPeriodoAberto:"17/03/2025", periodoAquisitivo:"16/03/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"16/02/2027", periodos:[], idade:29, historicoImportado:"08/06/2026" },
   { id:"3311-13143",cod:"13143",empresa:"3311", nome:"Esli Victorio Garcia",             proximoPeriodoAberto:"06/04/2025", periodoAquisitivo:"05/04/2026", diasDobro:0,  diasVenc:15, diasVencidos:0,  limDiasVenc:"05/03/2027", periodos:[{ dias:15, inicio:"14/01/2027", abono:false, inicioGozo:null }], idade:46, historicoImportado:"08/06/2026" },
   { id:"3311-1276", cod:"1276", empresa:"3311", nome:"Noemi Conceição Lino da Silva",    proximoPeriodoAberto:"19/04/2025", periodoAquisitivo:"18/04/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"18/03/2027", periodos:[{ dias:30, inicio:"22/06/2026", abono:false, inicioGozo:null }], idade:38, historicoImportado:"08/06/2026" },
   { id:"3311-13123",cod:"13123",empresa:"3311", nome:"Marcelo de Paiva Silva",           proximoPeriodoAberto:"24/04/2025", periodoAquisitivo:"23/04/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"23/03/2027", periodos:[], idade:55, historicoImportado:"08/06/2026" },
-  { id:"3311-1842", cod:"1842", empresa:"3311", nome:"Suzana Silva dos Santos",          proximoPeriodoAberto:"24/04/2025", periodoAquisitivo:"23/04/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"23/03/2027", periodos:[], idade:35, historicoImportado:"08/06/2026" },
+  { id:"3311-1842", cod:"1842", empresa:"3311", nome:"Suzana Silva dos Santos",          proximoPeriodoAberto:"24/04/2025", periodoAquisitivo:"23/04/2026", diasDobro:20, diasVenc:30, diasVencidos:0,  limDiasVenc:"23/03/2027", periodos:[{ dias:20, inicio:"21/12/2026", abono:false, inicioGozo:null },{ dias:10, inicio:"11/01/2027", abono:false, inicioGozo:null }], idade:35, historicoImportado:"09/12/2026" },
   { id:"3311-1864", cod:"1864", empresa:"3311", nome:"Gustavo Schulz de Oliveira",       proximoPeriodoAberto:"05/05/2025", periodoAquisitivo:"04/05/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"04/04/2027", periodos:[], idade:25, historicoImportado:"08/06/2026" },
   { id:"3311-1676", cod:"1676", empresa:"3311", nome:"Anete de Freitas Cruz",            proximoPeriodoAberto:"03/06/2025", periodoAquisitivo:"02/06/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"02/05/2027", periodos:[], idade:63, historicoImportado:"08/06/2026" },
   { id:"3311-1677", cod:"1677", empresa:"3311", nome:"Perola Eduarda de Carvalho",       proximoPeriodoAberto:"03/06/2025", periodoAquisitivo:"02/06/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,  limDiasVenc:"02/05/2027", periodos:[], idade:26, historicoImportado:"08/06/2026" },
@@ -172,8 +172,8 @@ const DADOS_INICIAIS: Colaborador[] = [
   { id:"3313-95",  cod:"95",  empresa:"3313", nome:"Amanda da Silva Almeida",       proximoPeriodoAberto:"04/06/2025", periodoAquisitivo:"03/06/2026", diasDobro:0, diasVenc:30, diasVencidos:5,   limDiasVenc:"03/05/2027", periodos:[{ dias:30, inicio:"13/07/2026", abono:false, inicioGozo:null }], idade:0, historicoImportado:"02/07/2026" },
   { id:"3313-84",  cod:"84",  empresa:"3313", nome:"Bruno Theodorio Rodrigues",     proximoPeriodoAberto:"02/04/2025", periodoAquisitivo:"01/04/2026", diasDobro:0, diasVenc:30, diasVencidos:10,  limDiasVenc:"01/03/2027", periodos:[], idade:0, historicoImportado:"02/07/2026" },
   { id:"3313-23",  cod:"23",  empresa:"3313", nome:"Célia Valentina Mattos da Silva",proximoPeriodoAberto:"08/03/2026", periodoAquisitivo:"07/03/2027", diasDobro:0, diasVenc:0,  diasVencidos:0,   limDiasVenc:"07/02/2028", periodos:[{ dias:30, inicio:"08/06/2026", abono:false, inicioGozo:null }], idade:0, historicoImportado:"02/07/2026" },
-  { id:"3313-83",  cod:"83",  empresa:"3313", nome:"Eduina Melanie da Silva",        proximoPeriodoAberto:"24/02/2025", periodoAquisitivo:"23/02/2026", diasDobro:0, diasVenc:30, diasVencidos:0,   limDiasVenc:"23/01/2027", periodos:[], idade:0, historicoImportado:"02/07/2026" },
-  { id:"3313-81",  cod:"81",  empresa:"3313", nome:"Evandro Branco de Oliveira",     proximoPeriodoAberto:"02/12/2024", periodoAquisitivo:"01/12/2025", diasDobro:0, diasVenc:30, diasVencidos:0,   limDiasVenc:"01/11/2026", periodos:[], idade:0, historicoImportado:"02/07/2026" },
+  { id:"3313-83",  cod:"83",  empresa:"3313", nome:"Eduina Melanie da Silva",        proximoPeriodoAberto:"24/02/2025", periodoAquisitivo:"23/02/2026", diasDobro:25, diasVenc:30, diasVencidos:0,   limDiasVenc:"23/01/2027", periodos:[{ dias:30, inicio:"14/12/2026", abono:false, inicioGozo:null }], idade:30, historicoImportado:"09/12/2026" },
+  { id:"3313-81",  cod:"81",  empresa:"3313", nome:"Evandro Branco de Oliveira",     proximoPeriodoAberto:"02/12/2025", periodoAquisitivo:"01/12/2026", diasDobro:0,  diasVenc:30, diasVencidos:0,   limDiasVenc:"01/11/2027", periodos:[{ dias:30, inicio:"04/01/2027", abono:false, inicioGozo:null }], idade:57, historicoImportado:"09/12/2026" },
   { id:"3313-82",  cod:"82",  empresa:"3313", nome:"Hosana Medeiros Tavares",        proximoPeriodoAberto:"29/09/2025", periodoAquisitivo:"28/09/2026", diasDobro:0, diasVenc:0,  diasVencidos:0,   limDiasVenc:"28/08/2027", periodos:[], idade:0, historicoImportado:"02/07/2026" },
   { id:"3313-104", cod:"104", empresa:"3313", nome:"Pedro Rafael Thomé Lopes",       proximoPeriodoAberto:"23/02/2026", periodoAquisitivo:"22/02/2027", diasDobro:0, diasVenc:0,  diasVencidos:0,   limDiasVenc:"22/01/2028", periodos:[], idade:0, historicoImportado:"02/07/2026" },
   { id:"3313-85",  cod:"85",  empresa:"3313", nome:"Raphael Castro Alexandre",       proximoPeriodoAberto:"17/12/2025", periodoAquisitivo:"16/12/2026", diasDobro:0, diasVenc:0,  diasVencidos:0,   limDiasVenc:"16/11/2027", periodos:[], idade:0, historicoImportado:"02/07/2026" },
@@ -223,6 +223,19 @@ function addDias(dateStr: string, dias: number): string {
   const d = new Date(dateStr)
   d.setDate(d.getDate() + dias)
   return d.toISOString().slice(0, 10)
+}
+
+function toISO(d: string): string {
+  if (!d) return ""
+  if (d.includes("-")) return d
+  const [dd, mm, yyyy] = d.split("/")
+  return `${yyyy}-${mm.padStart(2,"0")}-${dd.padStart(2,"0")}`
+}
+
+function fmtDias(n: number): string {
+  if (n === 0) return "hoje"
+  if (n === 1) return "amanhã"
+  return `em ${n} dias`
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
@@ -294,6 +307,22 @@ export default function FeriasPage() {
     ok:      colaboradores.filter(c => !getLicenca(c.id) && status(resolve(c), hoje) === "ok").length,
     licenca: licencas.length,
   }
+
+  const hojeISO = hoje.toISOString().slice(0, 10)
+
+  type EventoFerias = { colaborador: Colaborador; inicio: string; dias: number; source: "mapa" | "neg" }
+  const proximasFerias: EventoFerias[] = [
+    ...colaboradores.flatMap(c =>
+      c.periodos
+        .filter(p => p.inicio && toISO(p.inicio) >= hojeISO)
+        .map(p => ({ colaborador: c, inicio: toISO(p.inicio), dias: p.dias, source: "mapa" as const }))
+    ),
+    ...negociacoes.map(n => {
+      const c = colaboradores.find(x => x.id === n.colaboradorId)
+      if (!c || !n.inicio || n.inicio < hojeISO) return null
+      return { colaborador: c, inicio: n.inicio, dias: n.dias, source: "neg" as const }
+    }).filter((x): x is EventoFerias => x !== null),
+  ].sort((a, b) => a.inicio.localeCompare(b.inicio)).slice(0, 15)
 
   const total3311 = colaboradores.filter(c => c.empresa === "3311").length
   const total3321 = colaboradores.filter(c => c.empresa === "3321").length
@@ -402,9 +431,74 @@ export default function FeriasPage() {
         <Palmtree size={28} style={{ color: "#27AE60" }} />
         <h1 style={{ fontSize: 24, fontWeight: 700, color: "var(--text-primary)" }}>Controle de Férias</h1>
       </div>
-      <p style={{ color: "var(--text-secondary)", marginBottom: 28, fontSize: 14 }}>
-        {total3311} colaboradores na 3311 · {total3321} na 3321 · {total3313} na 3313
-      </p>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 28 }}>
+        <p style={{ color: "var(--text-secondary)", fontSize: 14, margin: 0 }}>
+          {total3311} colaboradores na 3311 · {total3321} na 3321 · {total3313} na 3313
+        </p>
+        {canEdit && (
+          <button
+            onClick={() => { localStorage.setItem(LS_KEY, JSON.stringify(DADOS_INICIAIS)); setColaboradores(DADOS_INICIAIS) }}
+            style={{ fontSize: 12, padding: "5px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--card-bg)", color: "var(--text-secondary)", cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
+            title="Recarregar base de dados com os dados do mapa de férias (dez/2026)"
+          >
+            ↺ Recarregar dados (dez/2026)
+          </button>
+        )}
+      </div>
+
+      {/* Painel: Próximas Férias */}
+      {proximasFerias.length > 0 && (
+        <div style={{ background: "var(--card-bg)", border: "1px solid var(--border)", borderRadius: 12, marginBottom: 28, overflow: "hidden" }}>
+          <div style={{ padding: "14px 20px", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 8 }}>
+            <Calendar size={16} style={{ color: "#27AE60" }} />
+            <span style={{ fontWeight: 700, fontSize: 14, color: "var(--text-primary)" }}>Próximas Férias Agendadas</span>
+            <span style={{ fontSize: 12, color: "var(--text-secondary)", marginLeft: 4 }}>({proximasFerias.length} evento{proximasFerias.length !== 1 ? "s" : ""})</span>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 0 }}>
+            {proximasFerias.map((ev, i) => {
+              const dtInicio = new Date(ev.inicio + "T00:00:00")
+              const diasAte = diffDias(hoje, dtInicio)
+              const urgente = diasAte <= 7
+              const proximo = diasAte <= 30
+              const bgColor = urgente ? "#E74C3C10" : proximo ? "#E67E2210" : "transparent"
+              const borderColor = urgente ? "#E74C3C" : proximo ? "#E67E22" : "#27AE60"
+              const textColor = urgente ? "#E74C3C" : proximo ? "#E67E22" : "#27AE60"
+              const empresa = ev.colaborador.empresa
+              return (
+                <div
+                  key={i}
+                  onClick={() => { const c = colaboradores.find(x => x.id === ev.colaborador.id); if (c) { setDetalhe(c); setShowNeg(false); setShowLicenca(false); setShowOverride(false) } }}
+                  style={{
+                    padding: "12px 20px", borderBottom: i < proximasFerias.length - 1 ? "1px solid var(--border)" : "none",
+                    background: bgColor, borderLeft: `3px solid ${borderColor}`, cursor: "pointer",
+                    display: "flex", alignItems: "center", gap: 16, width: "100%", boxSizing: "border-box",
+                    transition: "background .15s",
+                  }}
+                  onMouseEnter={e => (e.currentTarget.style.background = borderColor + "18")}
+                  onMouseLeave={e => (e.currentTarget.style.background = bgColor)}
+                >
+                  <div style={{ minWidth: 90, fontFamily: "monospace", fontSize: 13, fontWeight: 700, color: textColor }}>
+                    {ev.inicio.split("-").reverse().join("/")}
+                  </div>
+                  <div style={{ flex: 1, fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
+                    {ev.colaborador.nome}
+                  </div>
+                  <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 20, background: empresa === "3311" ? "#1B98E020" : empresa === "3321" ? "#9B59B620" : "#27AE6020", color: empresa === "3311" ? "#1B98E0" : empresa === "3321" ? "#9B59B6" : "#27AE60", fontWeight: 600 }}>
+                    {empresa}
+                  </span>
+                  <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>{ev.dias}d</div>
+                  <div style={{ minWidth: 90, fontSize: 12, fontWeight: 700, color: textColor, textAlign: "right" }}>
+                    {urgente ? "🚨 " : proximo ? "⚠️ " : "✅ "}{fmtDias(diasAte)}
+                  </div>
+                  <div style={{ fontSize: 10, color: "var(--text-secondary)", minWidth: 40 }}>
+                    {ev.source === "neg" ? "negoc." : "mapa"}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Cards resumo */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 16, marginBottom: 28 }}>

@@ -29,7 +29,7 @@ export interface Usuario {
 // Nível 4: foco em reuniões, decisões, POP, eventos
 // Nível 5: dashboard + POP + reuniões (visão do departamento)
 // Nível 6: ["__none__"] = nenhum acesso (cadastro apenas)
-const M2 = ["/dashboard","/orcamento","/make-a-budget","/subvencoes","/implementacoes","/reunioes","/decisoes","/pop","/eventos","/help","/configuracoes"]
+const M2 = ["/dashboard","/orcamento","/make-a-budget","/subvencoes","/implementacoes","/reunioes","/decisoes","/pop","/banco-horas","/eventos","/help","/configuracoes"]
 const M3 = ["/dashboard","/subvencoes","/implementacoes","/reunioes","/decisoes","/pop","/eventos","/help"]
 const M4 = ["/dashboard","/reunioes","/decisoes","/pop","/eventos","/help"]
 const M5 = ["/dashboard","/pop","/reunioes","/eventos"]
