@@ -1129,8 +1129,10 @@ function DepartamentosTab({ deptos, deptQ, setDeptQ, deptFundo, setDeptFundo, me
                   const resp = RESPONSAVEIS_BALANCO[`${d.f}:${d.c}`] ?? "—"
                   const varPct = orc !== 0 ? (saldoMes / Math.abs(orc)) * 100 : null
                   return (
-                    <tr key={d.c + i} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}
-                      className="hover:bg-white hover:bg-opacity-5 transition-colors">
+                    <tr key={d.c + i}
+                      style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", transition: "background .15s" }}
+                      onMouseEnter={e => (e.currentTarget.style.background = "rgba(27,152,224,0.12)")}
+                      onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                       <td className="px-3 py-2 font-mono" style={{ color: "#7F8C8D" }}>{d.c}</td>
                       <td className="px-3 py-2 max-w-[200px]" style={{ color: "#E8F4F8" }}>{d.n}</td>
                       <td className="px-3 py-2" style={{ color: "#1B98E0" }}>{resp}</td>
