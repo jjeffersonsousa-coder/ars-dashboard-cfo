@@ -170,9 +170,150 @@ function MesAnoSel({ keys, value, onChange }: { keys: string[]; value: string; o
   )
 }
 
-// ── Componente principal ──────────────────────────────────────────────────────
+// ── Fundos disponíveis nos dados ─────────────────────────────────────────────
 
-type Tab = "visao" | "indices" | "departamentos" | "comparativo" | "importar"
+const FUNDO_NOME: Record<string, string> = { "10": "Fundo Operacional", "25": "Ativo Permanente", "69": "Publicações" }
+const FUNDO_COR: Record<string, string>  = { "10": "#F2C14A", "25": "#8FB2F5", "69": "#5BD39A" }
+
+function getFundos(data: MesBalanco | undefined): string[] {
+  if (!data) return []
+  return [...new Set(data.deptos.map(d => d.f))].sort()
+}
+
+// ── Sub-sidebar do Balanço ────────────────────────────────────────────────────
+
+type Tab =
+  | "visao" | "orc_real"
+  | "departamentos" | "indices"
+  | "receitas" | "despesas"
+  | "bp" | "cap_op"
+  | `fundo:${string}`
+  | "comparativo" | "importar"
+
+type SideSection = { label: string; items: { id: Tab; label: string; icon?: React.ElementType }[] }
+
+function BalancoSidebar({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) => void; data: MesBalanco | undefined }) {
+  const fundos = getFundos(data)
+
+  const sections: SideSection[] = [
+    {
+      label: "GERAL",
+      items: [
+        { id: "visao",    label: "Visão geral",        icon: BarChart3 },
+        { id: "orc_real", label: "Orçado × Realizado", icon: ArrowLeftRight },
+      ],
+    },
+    {
+      label: "ANÁLISES",
+      items: [
+        { id: "departamentos", label: "Departamentos",    icon: Building2 },
+        { id: "indices",       label: "Índices e valores", icon: CheckCircle2 },
+      ],
+    },
+    {
+      label: "RESULTADO",
+      items: [
+        { id: "receitas", label: "Receitas",  icon: TrendingUp },
+        { id: "despesas", label: "Despesas",  icon: TrendingDown },
+      ],
+    },
+    {
+      label: "PATRIMÔNIO",
+      items: [
+        { id: "bp",     label: "Balanço patrimonial", icon: Building2 },
+        { id: "cap_op", label: "Capital operativo",   icon: RefreshCw },
+      ],
+    },
+  ]
+
+  const SB = "#1B2B4B"
+  const activeStyle = { background: "#FBF9F4", color: "#14264A", fontWeight: 600 as const }
+  const inactiveStyle = { color: "#E6ECF7" }
+
+  return (
+    <nav style={{ background: SB, borderRadius: 16, minWidth: 210, padding: "12px 8px", display: "flex", flexDirection: "column" as const, gap: 2 }}>
+      {sections.map(sec => (
+        <div key={sec.label}>
+          <span style={{ display: "block", fontSize: 11, letterSpacing: ".08em", color: "#9FB0D3", padding: "8px 14px 4px" }}>
+            {sec.label}
+          </span>
+          {sec.items.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => setTab(id)}
+              style={{
+                width: "100%", display: "flex", alignItems: "center", gap: 10,
+                padding: "10px 14px", borderRadius: 999, border: "none", cursor: "pointer",
+                fontSize: 14, background: "transparent", textAlign: "left" as const,
+                ...(tab === id ? activeStyle : inactiveStyle),
+              }}
+            >
+              {Icon && <Icon style={{ width: 16, height: 16, flexShrink: 0 }} />}
+              {label}
+            </button>
+          ))}
+        </div>
+      ))}
+
+      {/* Fundos dinâmicos */}
+      {fundos.length > 0 && (
+        <div>
+          <span style={{ display: "block", fontSize: 11, letterSpacing: ".08em", color: "#9FB0D3", padding: "12px 14px 4px" }}>
+            FUNDOS
+          </span>
+          {fundos.map(f => {
+            const id = `fundo:${f}` as Tab
+            return (
+              <button
+                key={f}
+                onClick={() => setTab(id)}
+                style={{
+                  width: "100%", display: "flex", alignItems: "center", gap: 10,
+                  padding: "9px 14px", borderRadius: 999, border: "none", cursor: "pointer",
+                  fontSize: 13, background: "transparent", textAlign: "left" as const,
+                  ...(tab === id ? activeStyle : inactiveStyle),
+                }}
+              >
+                <span style={{ width: 10, height: 10, borderRadius: 3, background: FUNDO_COR[f] ?? "#7F8C8D", flexShrink: 0 }} />
+                {FUNDO_NOME[f] ?? `Fundo ${f}`}
+              </button>
+            )
+          })}
+        </div>
+      )}
+
+      {/* Importar (admin) */}
+      <div style={{ marginTop: "auto", paddingTop: 8 }}>
+        <button
+          onClick={() => setTab("importar")}
+          style={{
+            width: "100%", display: "flex", alignItems: "center", gap: 10,
+            padding: "10px 14px", borderRadius: 999, border: "none", cursor: "pointer",
+            fontSize: 14, background: "transparent", textAlign: "left" as const,
+            ...(tab === "importar" ? activeStyle : inactiveStyle),
+          }}
+        >
+          <FileUp style={{ width: 16, height: 16, flexShrink: 0 }} />
+          Importar
+        </button>
+        <button
+          onClick={() => setTab("comparativo")}
+          style={{
+            width: "100%", display: "flex", alignItems: "center", gap: 10,
+            padding: "10px 14px", borderRadius: 999, border: "none", cursor: "pointer",
+            fontSize: 14, background: "transparent", textAlign: "left" as const,
+            ...(tab === "comparativo" ? activeStyle : inactiveStyle),
+          }}
+        >
+          <ArrowLeftRight style={{ width: 16, height: 16, flexShrink: 0 }} />
+          Comparativo
+        </button>
+      </div>
+    </nav>
+  )
+}
+
+// ── Componente principal ──────────────────────────────────────────────────────
 
 export default function BalancoPage() {
   const [tab, setTab] = useState<Tab>("visao")
@@ -193,10 +334,8 @@ export default function BalancoPage() {
     return idx > 0 ? allMeses[keys[idx - 1]] : undefined
   }, [keys, mesSel, allMeses])
 
-  // ── KPIs para Visão Geral
   const kpis = useMemo(() => data ? computeKpis(data) : null, [data])
 
-  // ── Departamentos filtrados
   const deptos = useMemo(() => {
     if (!data) return []
     return data.deptos
@@ -209,15 +348,13 @@ export default function BalancoPage() {
       })
   }, [data, deptFundo, deptQ])
 
-  // ── Import Excel handler
   const handleImport = useCallback(async () => {
     if (!importFile) return
     setImportStatus("idle")
     try {
-      const { read, utils } = await import("xlsx")
+      const { read } = await import("xlsx")
       const buf = await importFile.arrayBuffer()
       const wb = read(buf)
-      // For now just validate that it's a valid Excel file
       if (wb.SheetNames.length === 0) throw new Error("Arquivo sem abas")
       setImportStatus("ok")
       alert(`Arquivo "${importFile.name}" lido com sucesso!\n\nPara importar dados completos, use o script importar.py e coloque o JSON em src/data/balanco/meses.ts`)
@@ -226,81 +363,76 @@ export default function BalancoPage() {
     }
   }, [importFile])
 
-  const TAB_ITEMS: { id: Tab; label: string; icon: React.ElementType }[] = [
-    { id: "visao",         label: "Visão Geral",    icon: BarChart3 },
-    { id: "indices",       label: "Índices",         icon: CheckCircle2 },
-    { id: "departamentos", label: "Departamentos",   icon: Building2 },
-    { id: "comparativo",   label: "Comparativo",     icon: ArrowLeftRight },
-    { id: "importar",      label: "Importar",        icon: FileUp },
-  ]
+  // fundo selecionado quando tab === "fundo:XX"
+  const fundoTab = tab.startsWith("fundo:") ? tab.slice(6) : null
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div>
+      {/* Header fixo */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
           <h1 className="text-2xl font-bold text-white">Balanço</h1>
-          <p className="text-sm mt-0.5" style={{ color: "#7F8C8D" }}>
-            Associação Rio Sul · Entidade 3311
-          </p>
+          <p className="text-sm mt-0.5" style={{ color: "#7F8C8D" }}>Associação Rio Sul · Entidade 3311</p>
         </div>
         <MesAnoSel keys={keys} value={mesSel} onChange={setMesSel} />
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1 flex-wrap" style={{ borderBottom: "1px solid rgba(255,255,255,0.08)", paddingBottom: "1px" }}>
-        {TAB_ITEMS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => setTab(id)}
-            className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-all"
-            style={tab === id
-              ? { background: "#1E3A5F", color: "#1B98E0", borderBottom: "2px solid #1B98E0" }
-              : { color: "#7F8C8D" }
-            }
-          >
-            <Icon className="w-4 h-4" />
-            {label}
-          </button>
-        ))}
+      {/* Layout de duas colunas: sub-sidebar + conteúdo */}
+      <div style={{ display: "flex", gap: 20, alignItems: "flex-start" }}>
+        {/* Sub-sidebar */}
+        <div style={{ position: "sticky", top: 16, flexShrink: 0 }}>
+          <BalancoSidebar tab={tab} setTab={setTab} data={data} />
+        </div>
+
+        {/* Área de conteúdo */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {tab === "visao" && (
+            <VisaoGeral data={data} kpis={kpis} mesAnt={mesAnt} mesSel={mesSel} />
+          )}
+          {tab === "orc_real" && (
+            <OrcRealTab data={data} mesSel={mesSel} />
+          )}
+          {tab === "indices" && (
+            <IndicesTab data={data} mesSel={mesSel} />
+          )}
+          {tab === "departamentos" && (
+            <DepartamentosTab
+              deptos={deptos}
+              deptQ={deptQ} setDeptQ={setDeptQ}
+              deptFundo={deptFundo} setDeptFundo={setDeptFundo}
+              mesSel={mesSel}
+            />
+          )}
+          {tab === "receitas" && (
+            <DreSecaoTab data={data} secao="receitas" mesSel={mesSel} />
+          )}
+          {tab === "despesas" && (
+            <DreSecaoTab data={data} secao="despesas" mesSel={mesSel} />
+          )}
+          {tab === "bp" && (
+            <BpTab data={data} mesSel={mesSel} />
+          )}
+          {tab === "cap_op" && (
+            <CapOpTab data={data} mesSel={mesSel} />
+          )}
+          {fundoTab && (
+            <FundoTab data={data} fundo={fundoTab} mesSel={mesSel} />
+          )}
+          {tab === "comparativo" && (
+            <ComparativoTab
+              allMeses={allMeses} keys={keys}
+              mesA={mesA} setMesA={setMesA}
+              mesB={mesB} setMesB={setMesB}
+            />
+          )}
+          {tab === "importar" && (
+            <ImportarTab
+              importFile={importFile} setImportFile={setImportFile}
+              importStatus={importStatus} onImport={handleImport}
+            />
+          )}
+        </div>
       </div>
-
-      {/* ── Tab: Visão Geral ────────────────────────────────────────────────── */}
-      {tab === "visao" && (
-        <VisaoGeral data={data} kpis={kpis} mesAnt={mesAnt} mesSel={mesSel} />
-      )}
-
-      {/* ── Tab: Índices ────────────────────────────────────────────────────── */}
-      {tab === "indices" && (
-        <IndicesTab data={data} mesSel={mesSel} />
-      )}
-
-      {/* ── Tab: Departamentos ──────────────────────────────────────────────── */}
-      {tab === "departamentos" && (
-        <DepartamentosTab
-          deptos={deptos}
-          deptQ={deptQ} setDeptQ={setDeptQ}
-          deptFundo={deptFundo} setDeptFundo={setDeptFundo}
-          mesSel={mesSel}
-        />
-      )}
-
-      {/* ── Tab: Comparativo ────────────────────────────────────────────────── */}
-      {tab === "comparativo" && (
-        <ComparativoTab
-          allMeses={allMeses} keys={keys}
-          mesA={mesA} setMesA={setMesA}
-          mesB={mesB} setMesB={setMesB}
-        />
-      )}
-
-      {/* ── Tab: Importar ───────────────────────────────────────────────────── */}
-      {tab === "importar" && (
-        <ImportarTab
-          importFile={importFile} setImportFile={setImportFile}
-          importStatus={importStatus} onImport={handleImport}
-        />
-      )}
     </div>
   )
 }
@@ -633,6 +765,393 @@ function DepartamentosTab({ deptos, deptQ, setDeptQ, deptFundo, setDeptFundo, me
                 {sorted.length === 0 && (
                   <tr><td colSpan={9} className="px-3 py-6 text-center text-xs" style={{ color: "#7F8C8D" }}>Nenhum departamento encontrado.</td></tr>
                 )}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+// ── Orçado × Realizado ───────────────────────────────────────────────────────
+
+function OrcRealTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string }) {
+  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  const dre = data.dre_mes
+  const dreA = data.dre_acum
+
+  const linhas = DRE_ORDEM.filter(k => dre[k] || dreA[k])
+
+  const DRE_LABEL: Record<string, string> = {
+    RECEITAS:"Receitas totais", DIZIMOS:"Dízimos", A311:"Ofertas", A312:"Rec. financeiras",
+    A313:"Subvenções recebidas", A318A:"Outras receitas (d)", A318B:"Outras receitas (nd)",
+    DESPESAS:"Despesas totais", A411:"Pessoal", A412:"Administrativas e gerais",
+    A414:"Assist. social e eventos", A419:"Subvenções enviadas", A319:"(-) Subv. líquidas",
+    RES_S:"Resultado s/ subvenções", RES_C:"Resultado c/ subvenções", RES_EX:"Resultado do exercício",
+  }
+
+  const thStyle: React.CSSProperties = { padding: "6px 8px", fontSize: 11, fontWeight: 600, color: "#7F8C8D", whiteSpace: "nowrap" }
+  const tdStyle = (bold: boolean, indent: boolean): React.CSSProperties => ({
+    padding: "5px 8px", fontSize: 12,
+    fontWeight: bold ? 700 : 400,
+    paddingLeft: indent ? 20 : 8,
+    color: bold ? "#fff" : "#C9D4EC",
+  })
+  const numStyle = (v: number | null | undefined, isBold: boolean): React.CSSProperties => ({
+    padding: "5px 8px", fontSize: 12, textAlign: "right",
+    fontWeight: isBold ? 700 : 400,
+    color: v == null ? "#7F8C8D" : v < 0 ? "#E74C3C" : "#E6ECF7",
+  })
+  const pctStyle = (orc: number | null | undefined, real: number | null | undefined): React.CSSProperties => {
+    const ok = orc != null && real != null && orc !== 0 ? real / orc : null
+    return {
+      padding: "5px 8px", fontSize: 11, textAlign: "right",
+      color: ok == null ? "#7F8C8D" : ok >= 0.95 ? "#2ECC71" : ok >= 0.8 ? "#F39C12" : "#E74C3C",
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-xs" style={{ color: "#7F8C8D" }}>Comparativo realizado × orçado — {mesLabelFull(mesSel)}</p>
+      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+                  <th style={{ ...thStyle, textAlign: "left", width: "30%" }}>Conta</th>
+                  <th style={{ ...thStyle, textAlign: "right" }}>Real. Mês</th>
+                  <th style={{ ...thStyle, textAlign: "right" }}>Orç. Mês</th>
+                  <th style={{ ...thStyle, textAlign: "right" }}>%</th>
+                  <th style={{ ...thStyle, textAlign: "right" }}>Real. Acum.</th>
+                  <th style={{ ...thStyle, textAlign: "right" }}>Orç. Acum.</th>
+                  <th style={{ ...thStyle, textAlign: "right" }}>%</th>
+                </tr>
+              </thead>
+              <tbody>
+                {linhas.map((k, i) => {
+                  const bold = DRE_BOLD.has(k)
+                  const indent = DRE_INDENT.has(k)
+                  const rm = dre[k]?.tot ?? null
+                  const om = dre[k]?.orc ?? null
+                  const ra = dreA[k]?.tot ?? null
+                  const oa = dreA[k]?.orc ?? null
+                  const pctM = om != null && rm != null && om !== 0 ? (rm / om) * 100 : null
+                  const pctA = oa != null && ra != null && oa !== 0 ? (ra / oa) * 100 : null
+                  return (
+                    <tr key={k} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)" }}>
+                      <td style={tdStyle(bold, indent)}>{DRE_LABEL[k] ?? k}</td>
+                      <td style={numStyle(rm, bold)}>{rm != null ? brl(rm) : "—"}</td>
+                      <td style={numStyle(om, false)}>{om != null ? brl(om) : "—"}</td>
+                      <td style={pctStyle(om, rm)}>{pctM != null ? pp(pctM, 1) : "—"}</td>
+                      <td style={numStyle(ra, bold)}>{ra != null ? brl(ra) : "—"}</td>
+                      <td style={numStyle(oa, false)}>{oa != null ? brl(oa) : "—"}</td>
+                      <td style={pctStyle(oa, ra)}>{pctA != null ? pp(pctA, 1) : "—"}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+// ── Receitas / Despesas (DRE por seção) ───────────────────────────────────────
+
+const DRE_SECAO: Record<string, string[]> = {
+  receitas: ["RECEITAS","DIZIMOS","A311","A312","A313","A318A","A318B","A319","RES_S","RES_C","RES_EX"],
+  despesas: ["DESPESAS","A411","A412","A414","A419"],
+}
+
+const DRE_LABEL_MAP: Record<string, string> = {
+  RECEITAS:"Receitas totais", DIZIMOS:"Dízimos", A311:"Ofertas", A312:"Rec. financeiras",
+  A313:"Subvenções recebidas", A318A:"Outras receitas (d)", A318B:"Outras receitas (nd)",
+  DESPESAS:"Despesas totais", A411:"Pessoal", A412:"Administrativas e gerais",
+  A414:"Assist. social e eventos", A419:"Subvenções enviadas", A319:"(-) Subvenções líq.",
+  RES_S:"Result. s/ subvenções", RES_C:"Result. c/ subvenções", RES_EX:"Resultado do exercício",
+}
+
+function DreSecaoTab({ data, secao, mesSel }: { data: MesBalanco | undefined; secao: "receitas"|"despesas"; mesSel: string }) {
+  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  const linhas = DRE_SECAO[secao]
+  const titulo = secao === "receitas" ? "Receitas" : "Despesas"
+  const cor = secao === "receitas" ? "#2ECC71" : "#E74C3C"
+
+  // Total para o KPI
+  const totKey = secao === "receitas" ? "RECEITAS" : "DESPESAS"
+  const totMes = data.dre_mes[totKey]?.tot ?? null
+  const totAcum = data.dre_acum[totKey]?.tot ?? null
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+          <CardContent className="pt-4 pb-4">
+            <p className="text-xs mb-1" style={{ color: "#7F8C8D" }}>{titulo} — Mês</p>
+            <p className="text-xl font-bold" style={{ color: cor }}>{mi(totMes)}</p>
+          </CardContent>
+        </Card>
+        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+          <CardContent className="pt-4 pb-4">
+            <p className="text-xs mb-1" style={{ color: "#7F8C8D" }}>{titulo} — Acumulado</p>
+            <p className="text-xl font-bold" style={{ color: cor }}>{mi(totAcum)}</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {(["dre_mes", "dre_acum"] as const).map(campo => (
+          <Card key={campo} style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+            <CardHeader className="pb-2 pt-4 px-4">
+              <CardTitle className="text-sm font-semibold text-white">
+                {titulo} — {campo === "dre_mes" ? "Mês" : "Acumulado"}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="px-4 pb-4">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+                    <th style={{ textAlign: "left", padding: "4px 0", color: "#7F8C8D", fontWeight: 600 }}>Conta</th>
+                    <th style={{ textAlign: "right", padding: "4px 0", color: "#7F8C8D", fontWeight: 600 }}>Realizado</th>
+                    <th style={{ textAlign: "right", padding: "4px 0", color: "#7F8C8D", fontWeight: 600 }}>Orçado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {linhas.map(k => {
+                    const v = data[campo][k]
+                    if (!v) return null
+                    const bold = DRE_BOLD.has(k)
+                    const indent = DRE_INDENT.has(k)
+                    return (
+                      <tr key={k} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                        <td style={{ padding: "4px 0 4px", paddingLeft: indent ? 12 : 0, fontWeight: bold ? 700 : 400, color: bold ? "#fff" : "#C9D4EC" }}>
+                          {DRE_LABEL_MAP[k] ?? k}
+                        </td>
+                        <td style={{ textAlign: "right", padding: "4px 0", fontWeight: bold ? 700 : 400, color: (v.tot ?? 0) < 0 ? "#E74C3C" : "#E6ECF7" }}>
+                          {brl(v.tot)}
+                        </td>
+                        <td style={{ textAlign: "right", padding: "4px 0", color: "#7F8C8D" }}>
+                          {v.orc != null ? brl(v.orc) : "—"}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ── Balanço Patrimonial ───────────────────────────────────────────────────────
+
+const BP_GRUPOS: { label: string; keys: string[] }[] = [
+  { label: "ATIVO CIRCULANTE",    keys: ["DISP","CRED_CP","OUT_AC"] },
+  { label: "ATIVO NÃO CIRCULANTE",keys: ["CRED_LP","IMOB","OUT_ANC"] },
+  { label: "TOTAL DO ATIVO",      keys: ["ATIVO"] },
+  { label: "PASSIVO CIRCULANTE",  keys: ["OBRIG_CP","OUT_PC"] },
+  { label: "PASSIVO NÃO CIRC.",   keys: ["OBRIG_LP","OUT_PNC"] },
+  { label: "PATRIMÔNIO LÍQUIDO",  keys: ["PL_INI","PL_FIM"] },
+  { label: "TOTAL PASSIVO + PL",  keys: ["PASSIVO"] },
+]
+
+function BpTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string }) {
+  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  const bp = data.bp
+
+  const todasKeys = Object.keys(bp)
+
+  return (
+    <div className="space-y-4">
+      <p className="text-xs" style={{ color: "#7F8C8D" }}>Balanço patrimonial — {mesLabelFull(mesSel)}</p>
+      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+                  <th style={{ padding: "8px", textAlign: "left", color: "#7F8C8D", fontWeight: 600 }}>Conta</th>
+                  <th style={{ padding: "8px", textAlign: "right", color: "#7F8C8D", fontWeight: 600 }}>Total</th>
+                  <th style={{ padding: "8px", textAlign: "right", color: "#7F8C8D", fontWeight: 600 }}>AV%</th>
+                  <th style={{ padding: "8px", textAlign: "right", color: "#7F8C8D", fontWeight: 600 }}>Período ant.</th>
+                  <th style={{ padding: "8px", textAlign: "right", color: "#7F8C8D", fontWeight: 600 }}>AH%</th>
+                </tr>
+              </thead>
+              <tbody>
+                {todasKeys.map((k, i) => {
+                  const v = bp[k]
+                  const isTotal = k === "ATIVO" || k === "PASSIVO" || k === "PL_FIM"
+                  return (
+                    <tr key={k} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)" }}>
+                      <td style={{ padding: "5px 8px", fontWeight: isTotal ? 700 : 400, color: isTotal ? "#fff" : "#C9D4EC" }}>
+                        {v.nome ?? k}
+                      </td>
+                      <td style={{ padding: "5px 8px", textAlign: "right", fontWeight: isTotal ? 700 : 400, color: (v.tot ?? 0) < 0 ? "#E74C3C" : "#E6ECF7" }}>
+                        {brl(v.tot)}
+                      </td>
+                      <td style={{ padding: "5px 8px", textAlign: "right", color: "#7F8C8D" }}>
+                        {v.av != null ? pp(v.av, 1) : "—"}
+                      </td>
+                      <td style={{ padding: "5px 8px", textAlign: "right", color: "#7F8C8D" }}>
+                        {v.tot_ant != null ? brl(v.tot_ant) : "—"}
+                      </td>
+                      <td style={{ padding: "5px 8px", textAlign: "right", color: v.ah != null && v.ah >= 0 ? "#2ECC71" : "#E74C3C" }}>
+                        {v.ah != null ? pct(v.ah, 1) : "—"}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+// ── Capital Operativo ─────────────────────────────────────────────────────────
+
+function CapOpTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string }) {
+  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  const a = data.afe
+  const m = data.m - 1
+
+  const items = [
+    { label: "Capital operativo disponível", key: "v_co",    unit: "", fmt: mi },
+    { label: "% Capital operativo",          key: "co_pct",  unit: "%", fmt: pp },
+    { label: "Capital operativo em meses",   key: "co_meses",unit: " meses", fmt: (v: number | null | undefined) => v != null ? v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " meses" : "—" },
+    { label: "Ativo líquido disponível",     key: "v_disp",  unit: "", fmt: mi },
+    { label: "% Ativo líquido disponível",   key: "ald_pct", unit: "%", fmt: pp },
+    { label: "Liquidez corrente",            key: "liq_corr",unit: "", fmt: (v: number | null | undefined) => v != null ? v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—" },
+    { label: "Liquidez geral",               key: "liq_geral",unit:"", fmt: (v: number | null | undefined) => v != null ? v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—" },
+    { label: "Sustentação própria",          key: "sust",    unit: "%", fmt: pp },
+  ]
+
+  return (
+    <div className="space-y-4">
+      <p className="text-xs" style={{ color: "#7F8C8D" }}>Capital operativo e liquidez — {mesLabelFull(mesSel)}</p>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {items.map(({ label, key, fmt }) => {
+          const val = (a[key]?.[m]) ?? null
+          return (
+            <Card key={key} style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+              <CardContent className="pt-4 pb-4">
+                <p className="text-xs mb-1" style={{ color: "#7F8C8D" }}>{label}</p>
+                <p className="text-lg font-bold" style={{ color: val == null ? "#7F8C8D" : "#1B98E0" }}>{fmt(val)}</p>
+              </CardContent>
+            </Card>
+          )
+        })}
+      </div>
+
+      {/* Evolução mensal do capital operativo */}
+      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <CardHeader className="pb-2 pt-4 px-4">
+          <CardTitle className="text-sm font-semibold text-white">Evolução — % Capital operativo (ano)</CardTitle>
+        </CardHeader>
+        <CardContent className="px-4 pb-4">
+          <table className="w-full text-xs">
+            <thead>
+              <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+                {MESES_LABEL.map((ml, i) => (
+                  <th key={i} style={{ padding: "4px 6px", textAlign: "right", color: i === m ? "#1B98E0" : "#7F8C8D", fontWeight: i === m ? 700 : 400 }}>{ml}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                {MESES_LABEL.map((_, i) => {
+                  const v = (a.co_pct?.[i]) ?? null
+                  const isActive = i === m
+                  return (
+                    <td key={i} style={{ padding: "4px 6px", textAlign: "right", color: v == null ? "#555" : v >= 100 ? "#2ECC71" : v >= 80 ? "#F39C12" : "#E74C3C", fontWeight: isActive ? 700 : 400 }}>
+                      {v != null ? pp(v, 0) : "—"}
+                    </td>
+                  )
+                })}
+              </tr>
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+// ── Fundo (por fundo) ─────────────────────────────────────────────────────────
+
+function FundoTab({ data, fundo, mesSel }: { data: MesBalanco | undefined; fundo: string; mesSel: string }) {
+  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  const fundoDeptos = data.deptos.filter(d => d.f === fundo)
+  const totais = data.deptos_totais[fundo]
+  const nomeFundo = FUNDO_NOME[fundo] ?? `Fundo ${fundo}`
+  const cor = FUNDO_COR[fundo] ?? "#1B98E0"
+
+  // vals: [rec, despFI, liq, orc, fi, saldo_mes, saldo_ini, saldo_fim]
+  const kpis = totais ? [
+    { label: "Receitas", v: totais[0] },
+    { label: "Despesas FI", v: totais[1] },
+    { label: "Resultado", v: totais[2] },
+    { label: "Saldo fim", v: totais[7] },
+  ] : []
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <span style={{ width: 12, height: 12, borderRadius: 3, background: cor, display: "inline-block" }} />
+        <p className="text-sm font-semibold text-white">{nomeFundo}</p>
+        <span className="text-xs" style={{ color: "#7F8C8D" }}>· {mesLabelFull(mesSel)}</span>
+      </div>
+
+      {kpis.length > 0 && (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          {kpis.map(({ label, v }) => (
+            <Card key={label} style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+              <CardContent className="pt-4 pb-4">
+                <p className="text-xs mb-1" style={{ color: "#7F8C8D" }}>{label}</p>
+                <p className="text-lg font-bold" style={{ color: v < 0 ? "#E74C3C" : cor }}>{mi(v)}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <CardHeader className="pb-2 pt-4 px-4">
+          <CardTitle className="text-sm font-semibold text-white">Departamentos — {fundoDeptos.length}</CardTitle>
+        </CardHeader>
+        <CardContent className="px-4 pb-4 p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+                  <th style={{ padding: "6px 8px", textAlign: "left", color: "#7F8C8D", fontWeight: 600 }}>Código</th>
+                  <th style={{ padding: "6px 8px", textAlign: "left", color: "#7F8C8D", fontWeight: 600 }}>Departamento</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right", color: "#7F8C8D", fontWeight: 600 }}>Resultado</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right", color: "#7F8C8D", fontWeight: 600 }}>Saldo fim</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fundoDeptos.map((d, i) => {
+                  const liq = d.v[2] ?? null
+                  const saldoFim = d.v[7] ?? null
+                  return (
+                    <tr key={d.c} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)" }}>
+                      <td style={{ padding: "5px 8px", color: "#7F8C8D" }}>{d.c}</td>
+                      <td style={{ padding: "5px 8px", color: "#E6ECF7" }}>{d.n}</td>
+                      <td style={{ padding: "5px 8px", textAlign: "right", color: liq != null && liq >= 0 ? "#2ECC71" : "#E74C3C" }}>{mi(liq)}</td>
+                      <td style={{ padding: "5px 8px", textAlign: "right", color: "#E6ECF7" }}>{mi(saldoFim)}</td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </table>
           </div>
