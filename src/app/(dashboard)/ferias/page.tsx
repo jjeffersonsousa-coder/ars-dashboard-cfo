@@ -311,18 +311,18 @@ export default function FeriasPage() {
   const hojeISO = hoje.toISOString().slice(0, 10)
 
   type EventoFerias = { colaborador: Colaborador; inicio: string; dias: number; source: "mapa" | "neg" }
-  const proximasFerias: EventoFerias[] = [
-    ...colaboradores.flatMap(c =>
-      c.periodos
-        .filter(p => p.inicio && toISO(p.inicio) >= hojeISO)
-        .map(p => ({ colaborador: c, inicio: toISO(p.inicio), dias: p.dias, source: "mapa" as const }))
-    ),
-    ...negociacoes.map(n => {
-      const c = colaboradores.find(x => x.id === n.colaboradorId)
-      if (!c || !n.inicio || n.inicio < hojeISO) return null
-      return { colaborador: c, inicio: n.inicio, dias: n.dias, source: "neg" as const }
-    }).filter((x): x is EventoFerias => x !== null),
-  ].sort((a, b) => a.inicio.localeCompare(b.inicio)).slice(0, 15)
+  const eventosMapa: EventoFerias[] = colaboradores.flatMap(c =>
+    c.periodos
+      .filter((p): p is typeof p & { inicio: string } => !!p.inicio && toISO(p.inicio) >= hojeISO)
+      .map(p => ({ colaborador: c, inicio: toISO(p.inicio), dias: p.dias, source: "mapa" as const }))
+  )
+  const eventosNeg: EventoFerias[] = negociacoes.flatMap(n => {
+    const c = colaboradores.find(x => x.id === n.colaboradorId)
+    if (!c || !n.inicio || n.inicio < hojeISO) return []
+    return [{ colaborador: c, inicio: n.inicio, dias: n.dias, source: "neg" as const }]
+  })
+  const proximasFerias = [...eventosMapa, ...eventosNeg]
+    .sort((a, b) => a.inicio.localeCompare(b.inicio)).slice(0, 15)
 
   const total3311 = colaboradores.filter(c => c.empresa === "3311").length
   const total3321 = colaboradores.filter(c => c.empresa === "3321").length
