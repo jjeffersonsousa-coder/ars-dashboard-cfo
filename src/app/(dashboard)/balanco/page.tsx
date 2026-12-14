@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import {
   TrendingUp, TrendingDown, Minus, Upload, ChevronDown, ChevronUp,
   Search, AlertCircle, CheckCircle2, Info, BarChart3, Building2,
-  ArrowLeftRight, FileUp, RefreshCw,
+  ArrowLeftRight, FileUp, RefreshCw, Users, ClipboardList,
 } from "lucide-react"
 import {
   MESES_BALANCO, MESES_KEYS, ULTIMO_MES, type MesBalanco, type Depto, type DreItem,
@@ -189,6 +189,7 @@ type Tab =
   | "bp" | "cap_op"
   | `fundo:${string}`
   | "comparativo" | "importar"
+  | "responsaveis" | "conferencia"
 
 type SideSection = { label: string; items: { id: Tab; label: string; icon?: React.ElementType }[] }
 
@@ -201,6 +202,7 @@ function useNavItems(data: MesBalanco | undefined) {
     ]},
     { label: "ANÁLISES", items: [
       { id: "departamentos", label: "Departamentos",    icon: Building2 },
+      { id: "responsaveis",  label: "Responsáveis",     icon: Users },
       { id: "indices",       label: "Índices e valores", icon: CheckCircle2 },
     ]},
     { label: "RESULTADO", items: [
@@ -219,6 +221,7 @@ function useNavItems(data: MesBalanco | undefined) {
   }))
   const extra: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: "comparativo", label: "Comparativo", icon: ArrowLeftRight },
+    { id: "conferencia", label: "Conferência", icon: ClipboardList },
     { id: "importar",    label: "Importar",    icon: FileUp },
   ]
   return { sections, fundoItems, extra }
@@ -387,7 +390,7 @@ export default function BalancoPage() {
         {/* Área de conteúdo */}
         <div style={{ flex: 1, minWidth: 0 }}>
           {tab === "visao" && (
-            <VisaoGeral data={data} kpis={kpis} mesAnt={mesAnt} mesSel={mesSel} />
+            <VisaoGeral data={data} kpis={kpis} mesAnt={mesAnt} mesSel={mesSel} allMeses={allMeses} />
           )}
           {tab === "orc_real" && (
             <OrcRealTab data={data} mesSel={mesSel} />
@@ -424,6 +427,12 @@ export default function BalancoPage() {
               mesA={mesA} setMesA={setMesA}
               mesB={mesB} setMesB={setMesB}
             />
+          )}
+          {tab === "responsaveis" && (
+            <ResponsaveisTab data={data} mesSel={mesSel} />
+          )}
+          {tab === "conferencia" && (
+            <ConferenciaTab allMeses={allMeses} keys={keys} />
           )}
           {tab === "importar" && (
             <ImportarTab
@@ -485,11 +494,198 @@ function KpiCard({ label, value, sub, color = "#1B98E0", trendVal }: {
   )
 }
 
-function VisaoGeral({ data, kpis, mesAnt, mesSel }: {
+// ── SVG: anel (donut ring) ─────────────────────────────────────────────────────
+
+function AnelSVG({ value, max, ok, label, valTxt, ideal, size = 84 }: {
+  value: number | null; max: number; ok: boolean | null
+  label: string; valTxt: string; ideal: string; size?: number
+}) {
+  const r = size / 2 - 8
+  const circ = 2 * Math.PI * r
+  const f = value == null ? 0 : Math.max(0, Math.min(value / max, 1))
+  const col = ok == null ? "#7F8C8D" : ok ? "#2ECC71" : "#E74C3C"
+  const dash = (f * circ).toFixed(1)
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={7} />
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={col} strokeWidth={7}
+          strokeLinecap="round"
+          strokeDasharray={`${dash} ${circ.toFixed(1)}`}
+          transform={`rotate(-90 ${size/2} ${size/2})`}
+        />
+        <text x={size/2} y={size/2 + 5} textAnchor="middle"
+          fontFamily="Poppins,sans-serif" fontSize={13} fontWeight={700} fill="#fff">
+          {valTxt}
+        </text>
+      </svg>
+      <span style={{ fontSize: 11, fontWeight: 600, color: "#E8F4F8", maxWidth: size + 10 }}>{label}</span>
+      <span style={{ fontSize: 10, color: "#7F8C8D" }}>Ideal {ideal}</span>
+    </div>
+  )
+}
+
+// ── SVG: gauge semicircular ───────────────────────────────────────────────────
+
+function GaugeSVG({ pct: pctVal, ok }: { pct: number | null; ok: boolean }) {
+  const f = Math.min((pctVal ?? 0) / 150, 1)
+  const col = ok ? "#2ECC71" : "#E74C3C"
+  return (
+    <svg viewBox="0 0 240 140" width="100%" style={{ maxWidth: 220 }}>
+      <path d="M24 124 A96 96 0 0 1 216 124" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={18} strokeLinecap="round" />
+      <path d="M24 124 A96 96 0 0 1 216 124" fill="none" stroke={col} strokeWidth={18}
+        strokeLinecap="round" strokeDasharray={`${(f * 301.6).toFixed(1)} 302`} />
+      <text x={120} y={100} textAnchor="middle" fontFamily="Poppins,sans-serif" fontSize={30} fontWeight={700} fill="#fff">
+        {pctVal == null ? "—" : pctVal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%"}
+      </text>
+      <text x={120} y={122} textAnchor="middle" fontSize={11} fill="#7F8C8D">do mínimo · ideal &gt; 100%</text>
+    </svg>
+  )
+}
+
+// ── SVG: sparkline simples ────────────────────────────────────────────────────
+
+function Sparkline({ series, threshold, goodWhenAbove, currentIdx, w = 120, h = 32 }: {
+  series: (number | null)[]; threshold?: number; goodWhenAbove?: boolean
+  currentIdx: number; w?: number; h?: number
+}) {
+  const vals = series.filter((v): v is number => v != null)
+  if (vals.length < 2) return null
+  const all = threshold != null ? [...vals, threshold] : vals
+  let lo = Math.min(...all), hi = Math.max(...all)
+  if (hi === lo) { hi += 1; lo -= 1 }
+  const pad = 4
+  const ys = (v: number) => (pad + (1 - (v - lo) / (hi - lo)) * (h - pad * 2)).toFixed(1)
+  const step = (w - pad * 2) / Math.max(series.length - 1, 1)
+  const pts = series.map((v, i) => v == null ? null : `${(pad + i * step).toFixed(1)},${ys(v)}`).filter(Boolean).join(" ")
+  const curV = series[currentIdx]
+  const ok = curV == null ? null : threshold == null ? null : goodWhenAbove ? curV >= threshold : curV <= threshold
+  const lineCol = ok == null ? "#7F8C8D" : ok ? "#2ECC71" : "#E74C3C"
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} style={{ overflow: "visible" }}>
+      {threshold != null && (
+        <line x1={pad} x2={w - pad} y1={ys(threshold)} y2={ys(threshold)}
+          stroke="#7F8C8D" strokeWidth={1} strokeDasharray="3 3" />
+      )}
+      <polyline points={pts} fill="none" stroke={lineCol} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+      {curV != null && (
+        <circle cx={(pad + currentIdx * step).toFixed(1)} cy={ys(curV)} r={3.5} fill={lineCol} />
+      )}
+    </svg>
+  )
+}
+
+// ── Gráfico mensal de barras ───────────────────────────────────────────────────
+
+function GraficoMensal({ allMeses, ano, mesAtual }: {
+  allMeses: Record<string, MesBalanco>; ano: number; mesAtual: number
+}) {
+  const meses = Array.from({ length: 12 }, (_, i) => i + 1)
+  const get = (m: number) => allMeses[`${ano}-${String(m).padStart(2, "0")}`]
+  const rec = meses.map(m => get(m)?.dre_mes.RECEITAS?.tot ?? null)
+  const desp = meses.map(m => get(m)?.dre_mes.DESPESAS?.tot ?? null)
+  const res = meses.map(m => {
+    const d = get(m)
+    if (!d) return null
+    return (d.dre_mes.RES_EX?.tot ?? d.dre_mes.RES_C?.tot ?? null)
+  })
+  const all = [...rec, ...desp].filter((v): v is number => v != null)
+  const mx = Math.max(1, ...all)
+  const W = 100 / 12
+  const barH = (v: number | null) => v == null ? 0 : Math.round((v / mx) * 100)
+
+  return (
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 120, paddingBottom: 24, position: "relative" }}>
+      {meses.map(m => {
+        const isActive = m === mesAtual
+        const r = rec[m - 1]; const d = desp[m - 1]; const rs = res[m - 1]
+        return (
+          <div key={m} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", opacity: isActive ? 1 : 0.5 }}>
+            <span style={{ fontSize: 9, color: rs == null ? "#555" : rs >= 0 ? "#2ECC71" : "#E74C3C", marginBottom: 2, fontWeight: isActive ? 700 : 400 }}>
+              {rs == null ? "" : rs >= 0 ? `+${Math.round(Math.abs(rs)/1000)}k` : `-${Math.round(Math.abs(rs)/1000)}k`}
+            </span>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 1, height: 80 }}>
+              <div title={`Receitas ${mi(r)}`} style={{ width: 6, background: "#2ECC71", height: barH(r), borderRadius: "2px 2px 0 0", minHeight: r ? 2 : 0 }} />
+              <div title={`Despesas ${mi(d)}`} style={{ width: 6, background: "#E74C3C", height: barH(d), borderRadius: "2px 2px 0 0", minHeight: d ? 2 : 0 }} />
+            </div>
+            <span style={{ fontSize: 9, color: isActive ? "#fff" : "#7F8C8D", marginTop: 2, fontWeight: isActive ? 700 : 400 }}>
+              {MESES_LABEL[m - 1]}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// ── Alertas automáticos ───────────────────────────────────────────────────────
+
+function AlertasCard({ data }: { data: MesBalanco }) {
+  const m = data.m - 1
+  const a = data.dre_acum
+  const afe = data.afe
+  type Alerta = { nivel: 0 | 1 | 2; titulo: string; detalhe: string }
+  const alertas: Alerta[] = []
+
+  if (a.A311 && a.A311.varp != null && a.A311.varp < -5)
+    alertas.push({ nivel: 0, titulo: `Dízimo líquido ${Math.abs(a.A311.varp).toFixed(2)}% abaixo do orçado`, detalhe: `${mi(a.A311.tot)} realizados × ${mi(a.A311.orc)} orçados` })
+
+  for (const key of ["co_pct", "ald_pct", "sust", "liq_corr", "liq_geral"] as const) {
+    const def = IND_DEFS.find(d => d.key === key)
+    if (!def) continue
+    const v = afe[key]?.[m] ?? null
+    if (v != null && semaforo(v, def) === "vermelho")
+      alertas.push({ nivel: 0, titulo: `${def.label}: ${v.toFixed(2)}${def.unit}`, detalhe: `Fora do ideal (${def.ideal})` })
+  }
+
+  for (const [k, n] of [["A411","Pessoal"],["A412","Administrativas e gerais"],["A414","Assistência e eventos"]] as const) {
+    const x = a[k]
+    if (x && x.orc && x.tot > x.orc * 1.001)
+      alertas.push({ nivel: 1, titulo: `${n} acima do orçado (${x.varp != null ? x.varp.toFixed(2) : "?"}%)`, detalhe: `${mi(x.tot)} × ${mi(x.orc)} orçados` })
+  }
+
+  if (data.capa?.preliminar)
+    alertas.push({ nivel: 2, titulo: "Relatório preliminar", detalhe: "Mês contábil ainda não encerrado" })
+  ;(data.avisos ?? []).forEach(t => alertas.push({ nivel: 2, titulo: "Aviso de importação", detalhe: t }))
+
+  alertas.sort((a, b) => a.nivel - b.nivel)
+  const COR = ["#E74C3C", "#F39C12", "#7F8C8D"] as const
+
+  return (
+    <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <CardHeader className="pb-2 pt-4 px-4">
+        <CardTitle className="text-sm font-semibold text-white flex items-center gap-2">
+          <AlertCircle className="w-4 h-4" style={{ color: "#F39C12" }} />
+          Alertas
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="px-4 pb-4">
+        {alertas.length === 0 ? (
+          <p className="text-xs" style={{ color: "#2ECC71" }}>Nenhum alerta.</p>
+        ) : (
+          <div className="space-y-2">
+            {alertas.map((al, i) => (
+              <div key={i} className="flex gap-2 items-start">
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: COR[al.nivel], flexShrink: 0, marginTop: 3 }} />
+                <div>
+                  <p className="text-xs font-semibold" style={{ color: "#E8F4F8" }}>{al.titulo}</p>
+                  <p className="text-xs" style={{ color: "#7F8C8D" }}>{al.detalhe}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+function VisaoGeral({ data, kpis, mesAnt, mesSel, allMeses }: {
   data: MesBalanco | undefined
   kpis: KpisType | null
   mesAnt: MesBalanco | undefined
   mesSel: string
+  allMeses: Record<string, MesBalanco>
 }) {
   if (!data || !kpis) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
 
@@ -502,9 +698,39 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel }: {
 
   const dre = data.dre_mes
   const dreAcum = data.dre_acum
+  const afe = data.afe
+  const m = data.m - 1
+  const ano = data.ano
 
   const isFinal = !data.capa?.preliminar
-  const totalFundo = data.deptos_totais
+
+  // capital operativo
+  const coPct = afe.co_pct?.[m] ?? null
+  const coMeses = afe.co_meses?.[m] ?? null
+  const coVal = afe.v_co?.[m] ?? null
+  const aldDias = afe.ald_dias?.[m] ?? null
+  const dispVal = afe.v_disp?.[m] ?? null
+  const liqCorr = afe.liq_corr?.[m] ?? null
+  const okCo = coPct != null && coPct >= 100
+
+  // anéis
+  type Ring = { key: keyof typeof afe; max: number; label: string; unit: string; ideal: string }
+  const rings: Ring[] = [
+    { key: "liq_corr", max: 3.5, label: "Liq. corrente", unit: "", ideal: "> 2,00" },
+    { key: "liq_geral", max: 3.5, label: "Liq. geral", unit: "", ideal: "> 1,50" },
+    { key: "pessoal", max: 100, label: "Pessoal", unit: "%", ideal: "≤ 64%" },
+    { key: "ald_dias", max: 180, label: "Ativo líquido", unit: " dias", ideal: "> 90 dias" },
+    { key: "sust", max: 120, label: "Sustentação", unit: "%", ideal: "> 100%" },
+    { key: "co_pct", max: 150, label: "Cap. operativo", unit: "%", ideal: "> 100%" },
+  ]
+
+  // mini-cards hero
+  const dizimoAcum = dreAcum.A311?.tot ?? null
+  const recFinAcum = dreAcum.A318A?.tot ?? null
+  const subvLiqAcum = dreAcum.A319?.tot ?? null
+  const recAcum = dreAcum.RECEITAS
+  const recExPct = recAcum && recAcum.orc ? (recAcum.tot / recAcum.orc) * 100 : null
+  const resAcum = dreAcum.RES_EX ?? dreAcum.RES_C ?? null
 
   return (
     <div className="space-y-5">
@@ -521,8 +747,122 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel }: {
         <KpiCard label="Receitas do mês" value={mi(kpis.recOp)} color="#2ECC71" trendVal={varRec} />
         <KpiCard label="Despesas do mês" value={mi(kpis.despOp)} color="#E74C3C" />
         <KpiCard label="Resultado do mês" value={mi(kpis.resultado)} color={kpis.resultado != null && kpis.resultado >= 0 ? "#2ECC71" : "#E74C3C"} trendVal={varRes} />
-        <KpiCard label="Capital operativo" value={mi(kpis.capOp)} color="#1B98E0" sub={`Liq. corrente: ${pp(kpis.liqCorr)}`} />
+        <KpiCard label="Capital operativo" value={mi(kpis.capOp)} color="#1B98E0" sub={`Liq. corrente: ${pp(liqCorr)}`} />
       </div>
+
+      {/* Hero acumulado + barra de progresso */}
+      {resAcum && (
+        <Card style={{ background: "#1B2B4B", border: "1px solid rgba(255,255,255,0.1)" }}>
+          <CardContent className="px-5 py-4 space-y-3">
+            <div className="flex flex-wrap justify-between gap-3 items-start">
+              <div>
+                <p className="text-xs" style={{ color: "#9FB0D3" }}>Resultado acumulado jan–{MESES_LABEL[m]}</p>
+                <p className="text-3xl font-bold mt-1" style={{ color: resAcum.tot >= 0 ? "#2ECC71" : "#E74C3C" }}>
+                  {brl(resAcum.tot)}
+                </p>
+                <p className="text-sm mt-1" style={{ color: "#9FB0D3" }}>
+                  Orçado: {brl(resAcum.orc)}
+                </p>
+              </div>
+              <span className="rounded-full px-3 py-1 text-xs font-semibold"
+                style={{ background: (resAcum.var ?? 0) >= 0 ? "rgba(46,204,113,0.15)" : "rgba(231,76,60,0.15)", color: (resAcum.var ?? 0) >= 0 ? "#2ECC71" : "#E74C3C" }}>
+                {mi(Math.abs(resAcum.var ?? 0))} {(resAcum.var ?? 0) >= 0 ? "acima" : "abaixo"} do orçado
+              </span>
+            </div>
+            {/* barra receitas vs orçado */}
+            {recExPct != null && (
+              <div className="space-y-1">
+                <div style={{ position: "relative", height: 10, borderRadius: 999, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}>
+                  <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${Math.min(recExPct, 100).toFixed(1)}%`, background: "linear-gradient(90deg,#4F7BDB,#8FB2F5)", borderRadius: 999 }} />
+                </div>
+                <div className="flex justify-between text-xs" style={{ color: "#9FB0D3" }}>
+                  <span>Receitas: {recExPct.toFixed(1)}% do orçado</span>
+                  <span>meta = 100%</span>
+                </div>
+              </div>
+            )}
+            {/* mini-cards */}
+            <div className="grid grid-cols-3 gap-3 mt-1">
+              {[
+                { label: "Dízimo líquido", v: dizimoAcum, dre: dreAcum.A311 },
+                { label: "Receitas financeiras", v: recFinAcum, dre: dreAcum.A318A },
+                { label: "Subvenções líquidas", v: subvLiqAcum, dre: dreAcum.A319 },
+              ].map(({ label, v, dre: dr }) => (
+                <div key={label} className="rounded-xl p-3" style={{ background: "rgba(255,255,255,0.06)" }}>
+                  <p className="text-xs" style={{ color: "#9FB0D3" }}>{label}</p>
+                  <p className="text-base font-bold text-white mt-0.5">{mi(v)}</p>
+                  {dr?.varp != null && (
+                    <p className="text-xs mt-0.5" style={{ color: dr.varp >= 0 ? "#2ECC71" : "#E74C3C" }}>
+                      {pct(dr.varp)} vs orçado
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Gráfico mensal + Capital operativo */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+          <CardHeader className="pb-1 pt-4 px-4">
+            <CardTitle className="text-sm font-semibold text-white flex items-center gap-3">
+              Evolução mensal {ano}
+              <span className="flex items-center gap-2 text-xs font-normal" style={{ color: "#7F8C8D" }}>
+                <span className="inline-block w-3 h-2 rounded-sm" style={{ background: "#2ECC71" }} /> Receitas
+                <span className="inline-block w-3 h-2 rounded-sm" style={{ background: "#E74C3C" }} /> Despesas
+              </span>
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="px-4 pb-3">
+            <GraficoMensal allMeses={allMeses} ano={ano} mesAtual={data.m} />
+          </CardContent>
+        </Card>
+
+        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+          <CardHeader className="pb-1 pt-4 px-4">
+            <CardTitle className="text-sm font-semibold text-white">Capital operativo</CardTitle>
+          </CardHeader>
+          <CardContent className="px-4 pb-4 flex flex-col items-center gap-3">
+            <GaugeSVG pct={coPct} ok={okCo} />
+            <div className="grid grid-cols-2 gap-2 w-full text-xs">
+              {[
+                { l: "Capital operativo", v: mi(coVal) },
+                { l: "Cobertura", v: coMeses != null ? `${coMeses.toFixed(2)} meses` : "—" },
+                { l: "Ativo líquido", v: aldDias != null ? `${aldDias.toFixed(0)} dias` : "—" },
+                { l: "Disponível", v: mi(dispVal) },
+              ].map(({ l, v }) => (
+                <div key={l} className="rounded-lg p-2" style={{ background: "rgba(255,255,255,0.04)" }}>
+                  <p style={{ color: "#7F8C8D" }}>{l}</p>
+                  <p className="font-semibold mt-0.5" style={{ color: "#E8F4F8" }}>{v}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Anéis de índices */}
+      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <CardHeader className="pb-2 pt-4 px-4">
+          <CardTitle className="text-sm font-semibold text-white">Índices de {MESES_FULL[m]}</CardTitle>
+        </CardHeader>
+        <CardContent className="px-4 pb-4">
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-4 justify-items-center">
+            {rings.map(({ key, max, label, unit, ideal }) => {
+              const v = afe[key]?.[m] ?? null
+              const def = IND_DEFS.find(d => d.key === key)
+              const ok = v != null && def ? semaforo(v, def) === "verde" : null
+              const valTxt = v == null ? "—" : v.toFixed(unit === " dias" ? 0 : 2) + unit
+              return <AnelSVG key={key} value={v} max={max} ok={ok} label={label} valTxt={valTxt} ideal={ideal} />
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Alertas */}
+      <AlertasCard data={data} />
 
       {/* DRE do mês */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -543,34 +883,6 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel }: {
           </CardContent>
         </Card>
       </div>
-
-      {/* Totais por fundo */}
-      {totalFundo && Object.keys(totalFundo).length > 0 && (
-        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
-          <CardHeader className="pb-2 pt-4 px-4">
-            <CardTitle className="text-sm font-semibold text-white">Resultado por Fundo</CardTitle>
-          </CardHeader>
-          <CardContent className="px-4 pb-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {Object.entries(totalFundo).map(([fundo, vals]) => {
-                const FUNDO_NOME: Record<string,string> = { "10":"Fundo Operacional","25":"Fundo Imobilizado","69":"Fundo Publicações" }
-                // vals: [rec, despFI, liq, orc, fi, saldo_mes, saldo_ini, saldo_fim]
-                const saldo = vals[5] ?? null
-                const saldoFim = vals[7] ?? null
-                return (
-                  <div key={fundo} className="rounded-lg p-3" style={{ background: "rgba(255,255,255,0.04)" }}>
-                    <p className="text-xs font-medium mb-1" style={{ color: "#7F8C8D" }}>{FUNDO_NOME[fundo] ?? `Fundo ${fundo}`}</p>
-                    <p className="text-base font-bold" style={{ color: saldo != null && saldo >= 0 ? "#2ECC71" : "#E74C3C" }}>
-                      {mi(saldo)}
-                    </p>
-                    <p className="text-xs mt-0.5" style={{ color: "#7F8C8D" }}>Saldo fim: {mi(saldoFim)}</p>
-                  </div>
-                )
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      )}
     </div>
   )
 }
@@ -631,10 +943,33 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
   const afe = data.afe
   const cats = [...new Set(IND_DEFS.map(d => d.cat))]
 
+  // resumo geral
+  const avaliados = IND_DEFS.filter(d => (afe[d.key]?.[m] ?? null) != null)
+  const dentro = avaliados.filter(d => semaforo(afe[d.key]![m]!, d) === "verde")
+  const fora = avaliados.filter(d => semaforo(afe[d.key]![m]!, d) === "vermelho")
+
   return (
     <div className="space-y-4">
+      {/* Resumo */}
+      <div className="flex gap-3 flex-wrap">
+        <div className="rounded-xl px-4 py-3" style={{ background: "rgba(46,204,113,0.12)", border: "1px solid rgba(46,204,113,0.2)" }}>
+          <p className="text-xs" style={{ color: "#7F8C8D" }}>Dentro do ideal</p>
+          <p className="text-2xl font-bold" style={{ color: "#2ECC71" }}>{dentro.length} <span className="text-sm font-normal">de {avaliados.length}</span></p>
+        </div>
+        {fora.length > 0 && (
+          <div className="rounded-xl px-4 py-3" style={{ background: "rgba(231,76,60,0.12)", border: "1px solid rgba(231,76,60,0.2)" }}>
+            <p className="text-xs" style={{ color: "#7F8C8D" }}>Fora do ideal</p>
+            <div className="flex flex-wrap gap-1 mt-1">
+              {fora.map(d => (
+                <span key={d.key} className="text-xs rounded-full px-2 py-0.5" style={{ background: "rgba(231,76,60,0.2)", color: "#E74C3C" }}>{d.label}</span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
       <p className="text-xs" style={{ color: "#7F8C8D" }}>
-        Indicadores de {mesLabelFull(mesSel)} (mês isolado). Verde = dentro do ideal · Amarelo = próximo · Vermelho = fora.
+        Indicadores de {mesLabelFull(mesSel)}. Verde = dentro do ideal · Vermelho = fora · mini-gráfico = evolução anual.
       </p>
       {cats.map(cat => (
         <Card key={cat} style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
@@ -644,20 +979,24 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
           <CardContent className="px-4 pb-4">
             <div className="space-y-1">
               {IND_DEFS.filter(d => d.cat === cat).map(def => {
-                const v = afe[def.key]?.[m] ?? null
+                const series = afe[def.key] ?? Array(12).fill(null)
+                const v = series[m] ?? null
                 const sem = semaforo(v != null && v !== 0 ? v : null, def)
                 return (
-                  <div key={def.key} className="flex items-center justify-between py-1.5 rounded-lg px-2 gap-2"
+                  <div key={def.key} className="flex items-center justify-between py-2 rounded-lg px-2 gap-2"
                     style={{ background: "rgba(255,255,255,0.03)" }}>
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                       <div className="w-2 h-2 rounded-full shrink-0" style={{ background: SEM_COLOR[sem] }} />
                       <span className="text-xs truncate" style={{ color: "#E8F4F8" }}>{def.label}</span>
                     </div>
-                    <div className="flex items-center gap-4 shrink-0">
-                      <span className="text-xs" style={{ color: "#7F8C8D" }}>Ideal: {def.ideal}</span>
+                    <div className="hidden sm:block shrink-0">
+                      <Sparkline series={series} threshold={def.threshold} goodWhenAbove={def.goodWhenUp} currentIdx={m} w={100} h={28} />
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="text-xs hidden md:inline" style={{ color: "#7F8C8D" }}>Ideal: {def.ideal}</span>
                       <span className="text-xs font-mono font-semibold w-20 text-right"
                         style={{ color: SEM_COLOR[sem] }}>
-                        {v != null && v !== 0 ? pp(v) + def.unit.replace("%","") : "—"}
+                        {v != null && v !== 0 ? (def.unit === "%" ? pp(v) : v.toFixed(def.unit === " dias" ? 0 : 2) + def.unit) : "—"}
                       </span>
                     </div>
                   </div>
@@ -667,6 +1006,48 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
           </CardContent>
         </Card>
       ))}
+
+      {/* Tabela mês a mês */}
+      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <CardHeader className="pb-2 pt-4 px-4">
+          <CardTitle className="text-sm font-semibold text-white">Acompanhamento mês a mês — {data.ano}</CardTitle>
+        </CardHeader>
+        <CardContent className="px-0 pb-4">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs" style={{ minWidth: 900 }}>
+              <thead>
+                <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+                  <th className="text-left px-4 py-2" style={{ color: "#7F8C8D", fontWeight: 600 }}>Indicador</th>
+                  <th className="px-2 py-2 text-right" style={{ color: "#7F8C8D", fontWeight: 600 }}>Ideal</th>
+                  {MESES_LABEL.map((ml, i) => (
+                    <th key={i} className="px-2 py-2 text-right" style={{ color: i === m ? "#1B98E0" : "#7F8C8D", fontWeight: i === m ? 700 : 400 }}>{ml}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {IND_DEFS.map(def => {
+                  const series = afe[def.key] ?? Array(12).fill(null)
+                  return (
+                    <tr key={def.key} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                      <td className="px-4 py-1.5" style={{ color: "#E8F4F8" }}>{def.label}</td>
+                      <td className="px-2 py-1.5 text-right" style={{ color: "#7F8C8D" }}>{def.ideal}</td>
+                      {series.map((v, i) => {
+                        const sem2 = v != null ? semaforo(v, def) : null
+                        return (
+                          <td key={i} className="px-2 py-1.5 text-right font-mono"
+                            style={{ color: sem2 === "vermelho" ? "#E74C3C" : sem2 === "verde" ? "#2ECC71" : "#7F8C8D", fontWeight: i === m ? 700 : 400, background: i === m ? "rgba(27,152,224,0.07)" : "transparent" }}>
+                            {v != null ? (def.unit === "%" ? v.toFixed(2) : v.toFixed(def.unit === " dias" ? 0 : 2)) : ""}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   )
 }
@@ -1230,6 +1611,123 @@ function ComparativoTab({ allMeses, keys, mesA, setMesA, mesB, setMesB }: {
                       </td>
                       <td className="px-3 py-1.5 text-right font-mono" style={{ color: diffPct != null && diffPct >= 0 ? "#2ECC71" : "#E74C3C" }}>
                         {pct(diffPct)}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+// ── Responsáveis ──────────────────────────────────────────────────────────────
+
+function ResponsaveisTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string }) {
+  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  const deptos = data.deptos.filter(d => d.f === "10")
+
+  // agrupar por responsável
+  type RowResp = { resp: string; n: number; rec: number; desp: number; saldoMes: number; saldoFim: number; def: number; negPL: number }
+  const byResp: Record<string, RowResp> = {}
+  for (const d of deptos) {
+    const resp = RESPONSAVEIS_BALANCO[`${d.f}:${d.c}`] ?? "A definir"
+    if (!byResp[resp]) byResp[resp] = { resp, n: 0, rec: 0, desp: 0, saldoMes: 0, saldoFim: 0, def: 0, negPL: 0 }
+    const r = byResp[resp]
+    r.n++
+    r.rec += d.v[0] ?? 0
+    r.desp += d.v[1] ?? 0
+    r.saldoMes += d.v[5] ?? 0
+    r.saldoFim += d.v[7] ?? 0
+    if ((d.v[5] ?? 0) < -0.5) r.def++
+    if ((d.v[7] ?? 0) < -0.5) r.negPL++
+  }
+  const rows = Object.values(byResp).sort((a, b) => a.saldoMes - b.saldoMes)
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs" style={{ color: "#7F8C8D" }}>Fundo Operacional (10) — {mesLabelFull(mesSel)}</p>
+      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs" style={{ minWidth: 740 }}>
+              <thead>
+                <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+                  {["Responsável","Deptos","Receitas","Despesas","Superávit/(déficit)","Patrimônio atual","Em déficit","PL negativo"].map(h => (
+                    <th key={h} className={`px-3 py-2.5 font-medium ${h === "Responsável" ? "text-left" : "text-right"}`} style={{ color: "#7F8C8D" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(r => (
+                  <tr key={r.resp} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                    <td className="px-3 py-2 font-semibold" style={{ color: "#1B98E0" }}>{r.resp}</td>
+                    <td className="px-3 py-2 text-right" style={{ color: "#7F8C8D" }}>{r.n}</td>
+                    <td className="px-3 py-2 text-right font-mono" style={{ color: "#2ECC71" }}>{brl(r.rec)}</td>
+                    <td className="px-3 py-2 text-right font-mono" style={{ color: "#E74C3C" }}>{brl(r.desp)}</td>
+                    <td className="px-3 py-2 text-right font-mono font-semibold" style={{ color: r.saldoMes >= 0 ? "#2ECC71" : "#E74C3C" }}>{brl(r.saldoMes)}</td>
+                    <td className="px-3 py-2 text-right font-mono" style={{ color: r.saldoFim >= 0 ? "#E6ECF7" : "#E74C3C" }}>{brl(r.saldoFim)}</td>
+                    <td className="px-3 py-2 text-right" style={{ color: r.def > 0 ? "#E74C3C" : "#7F8C8D" }}>{r.def}</td>
+                    <td className="px-3 py-2 text-right" style={{ color: r.negPL > 0 ? "#F39C12" : "#7F8C8D" }}>{r.negPL}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+// ── Conferência ───────────────────────────────────────────────────────────────
+
+function ConferenciaTab({ allMeses, keys }: { allMeses: Record<string, MesBalanco>; keys: string[] }) {
+  return (
+    <div className="space-y-3">
+      <p className="text-xs" style={{ color: "#7F8C8D" }}>
+        Qualidade dos dados por mês. Conferências automáticas em cada importação: ativo = passivo + PL; receitas por grupo = total; soma dos departamentos = total de cada fundo.
+      </p>
+      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <CardContent className="p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs" style={{ minWidth: 700 }}>
+              <thead>
+                <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+                  {["Mês","Formato","Arquivo","Situação","Departamentos","Avisos"].map(h => (
+                    <th key={h} className={`px-3 py-2.5 font-medium ${h === "Mês" || h === "Departamentos" ? "text-center" : "text-left"}`} style={{ color: "#7F8C8D" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {[...keys].reverse().map(k => {
+                  const d = allMeses[k]
+                  if (!d) return null
+                  const [ano, mes] = k.split("-")
+                  const label = `${MESES_LABEL[parseInt(mes) - 1]}/${ano}`
+                  const fmt = (d as MesBalanco & { formato?: string }).formato ?? "—"
+                  const arq = (d as MesBalanco & { arquivo?: string }).arquivo ?? ""
+                  const prelim = d.capa?.preliminar
+                  const avisos = d.avisos ?? []
+                  return (
+                    <tr key={k} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                      <td className="px-3 py-2 text-center font-semibold" style={{ color: "#E8F4F8" }}>{label}</td>
+                      <td className="px-3 py-2" style={{ color: "#7F8C8D" }}>
+                        {fmt === "RAD" ? "RAD (novo)" : fmt === "PDF" ? "PDF" : fmt === "AASI BAL" ? "AASI BAL" : fmt}
+                      </td>
+                      <td className="px-3 py-2 max-w-[180px] truncate" style={{ color: "#7F8C8D", fontSize: 10 }}>{arq}</td>
+                      <td className="px-3 py-2">
+                        <span className="rounded-full px-2 py-0.5 text-xs font-semibold"
+                          style={{ background: prelim ? "rgba(243,156,18,0.15)" : "rgba(46,204,113,0.12)", color: prelim ? "#F39C12" : "#2ECC71" }}>
+                          {prelim ? "Preliminar" : "Encerrado"}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-center" style={{ color: "#7F8C8D" }}>{d.deptos.length}</td>
+                      <td className="px-3 py-2" style={{ color: avisos.length ? "#F39C12" : "#2ECC71" }}>
+                        {avisos.length ? avisos.join(" · ") : "conferido ✓"}
                       </td>
                     </tr>
                   )
