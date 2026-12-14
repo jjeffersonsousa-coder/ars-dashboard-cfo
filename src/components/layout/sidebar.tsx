@@ -10,12 +10,13 @@ import {
   LayoutDashboard, DollarSign, HandCoins, Rocket,
   CalendarDays, CheckSquare, BookOpen, HelpCircle,
   CalendarRange, Settings, BarChart3, LogOut, Palmtree, Clock,
-  Building2, ChevronDown, ChevronRight, Users,
+  Building2, ChevronDown, ChevronRight, Users, TrendingUp,
 } from "lucide-react"
 
 const ALL_NAV = [
   { href: "/dashboard",      icon: LayoutDashboard, label: "Dashboard",      color: "#1B98E0" },
   { href: "/orcamento",      icon: DollarSign,      label: "Orçamento",      color: "#2ECC71" },
+  { href: "/balanco",        icon: TrendingUp,      label: "Balanço",        color: "#16A085" },
   { href: "/make-a-budget",  icon: BarChart3,       label: "Make a Budget",  color: "#F39C12" },
   { href: "/subvencoes",     icon: HandCoins,       label: "Subvenções",     color: "#1ABC9C" },
   { href: "/implementacoes", icon: Rocket,          label: "Implementações", color: "#9B59B6" },
