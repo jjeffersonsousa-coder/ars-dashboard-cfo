@@ -118,6 +118,58 @@ const CAT_LABEL: Record<string, string> = {
   fin:"Financeiro", rec:"Receitas", desp:"Despesas", res:"Resultado", cre:"Crescimento"
 }
 
+// ── Seletor de Ano + Mês ─────────────────────────────────────────────────────
+
+const MESES_NOME = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"]
+
+function MesAnoSel({ keys, value, onChange }: { keys: string[]; value: string; onChange: (v: string) => void }) {
+  const anos = useMemo(() => [...new Set(keys.map(k => k.slice(0, 4)))].sort().reverse(), [keys])
+  const [anoSel, mesSel2] = value.split("-")
+
+  function setAno(ano: string) {
+    // keep same month if available, otherwise last month of that year
+    const mesesDoAno = keys.filter(k => k.startsWith(ano)).sort()
+    const target = mesesDoAno.find(k => k.endsWith(`-${mesSel2}`)) ?? mesesDoAno[mesesDoAno.length - 1]
+    if (target) onChange(target)
+  }
+
+  function setMes(mes: string) {
+    const candidate = `${anoSel}-${mes}`
+    if (keys.includes(candidate)) onChange(candidate)
+  }
+
+  const mesesDisponiveis = useMemo(
+    () => keys.filter(k => k.startsWith(anoSel)).map(k => k.slice(5)),
+    [keys, anoSel]
+  )
+
+  const selStyle = {
+    background: "#1E3A5F",
+    color: "#1B98E0",
+    border: "none",
+    borderRadius: "8px",
+    padding: "6px 10px",
+    fontSize: "13px",
+    fontWeight: 600,
+    outline: "none",
+    cursor: "pointer",
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <label className="text-xs font-medium" style={{ color: "#7F8C8D" }}>Referência:</label>
+      <select value={anoSel} onChange={e => setAno(e.target.value)} style={selStyle}>
+        {anos.map(a => <option key={a} value={a}>{a}</option>)}
+      </select>
+      <select value={mesSel2} onChange={e => setMes(e.target.value)} style={selStyle}>
+        {mesesDisponiveis.map(m => (
+          <option key={m} value={m}>{MESES_NOME[parseInt(m, 10) - 1]}</option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
 // ── Componente principal ──────────────────────────────────────────────────────
 
 type Tab = "visao" | "indices" | "departamentos" | "comparativo" | "importar"
@@ -192,19 +244,7 @@ export default function BalancoPage() {
             Associação Rio Sul · Entidade 3311
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <label className="text-xs font-medium" style={{ color: "#7F8C8D" }}>Mês de referência:</label>
-          <select
-            value={mesSel}
-            onChange={e => setMesSel(e.target.value)}
-            className="text-sm rounded-lg px-3 py-1.5 font-medium border-0 outline-none"
-            style={{ background: "#1E3A5F", color: "#1B98E0" }}
-          >
-            {keys.slice().reverse().map(k => (
-              <option key={k} value={k}>{mesLabelFull(k)}</option>
-            ))}
-          </select>
-        </div>
+        <MesAnoSel keys={keys} value={mesSel} onChange={setMesSel} />
       </div>
 
       {/* Tabs */}
@@ -622,25 +662,17 @@ function ComparativoTab({ allMeses, keys, mesA, setMesA, mesB, setMesB }: {
     }).filter(r => r.rA || r.rB)
   }, [dA, dB])
 
-  const MesSel = ({ val, onChange }: { val: string; onChange: (v: string) => void }) => (
-    <select value={val} onChange={e => onChange(e.target.value)}
-      className="text-sm rounded-lg px-3 py-1.5 border-0 outline-none font-medium"
-      style={{ background: "#1E3A5F", color: "#1B98E0" }}>
-      {keys.slice().reverse().map(k => <option key={k} value={k}>{mesLabelFull(k)}</option>)}
-    </select>
-  )
-
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
           <span className="text-xs" style={{ color: "#7F8C8D" }}>Mês A:</span>
-          <MesSel val={mesA} onChange={setMesA} />
+          <MesAnoSel keys={keys} value={mesA} onChange={setMesA} />
         </div>
         <ArrowLeftRight className="w-4 h-4" style={{ color: "#7F8C8D" }} />
         <div className="flex items-center gap-2">
           <span className="text-xs" style={{ color: "#7F8C8D" }}>Mês B:</span>
-          <MesSel val={mesB} onChange={setMesB} />
+          <MesAnoSel keys={keys} value={mesB} onChange={setMesB} />
         </div>
       </div>
 
