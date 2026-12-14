@@ -192,62 +192,58 @@ type Tab =
 
 type SideSection = { label: string; items: { id: Tab; label: string; icon?: React.ElementType }[] }
 
-function BalancoSidebar({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) => void; data: MesBalanco | undefined }) {
+function useNavItems(data: MesBalanco | undefined) {
   const fundos = getFundos(data)
-
   const sections: SideSection[] = [
-    {
-      label: "GERAL",
-      items: [
-        { id: "visao",    label: "Visão geral",        icon: BarChart3 },
-        { id: "orc_real", label: "Orçado × Realizado", icon: ArrowLeftRight },
-      ],
-    },
-    {
-      label: "ANÁLISES",
-      items: [
-        { id: "departamentos", label: "Departamentos",    icon: Building2 },
-        { id: "indices",       label: "Índices e valores", icon: CheckCircle2 },
-      ],
-    },
-    {
-      label: "RESULTADO",
-      items: [
-        { id: "receitas", label: "Receitas",  icon: TrendingUp },
-        { id: "despesas", label: "Despesas",  icon: TrendingDown },
-      ],
-    },
-    {
-      label: "PATRIMÔNIO",
-      items: [
-        { id: "bp",     label: "Balanço patrimonial", icon: Building2 },
-        { id: "cap_op", label: "Capital operativo",   icon: RefreshCw },
-      ],
-    },
+    { label: "GERAL", items: [
+      { id: "visao",    label: "Visão geral",        icon: BarChart3 },
+      { id: "orc_real", label: "Orçado × Realizado", icon: ArrowLeftRight },
+    ]},
+    { label: "ANÁLISES", items: [
+      { id: "departamentos", label: "Departamentos",    icon: Building2 },
+      { id: "indices",       label: "Índices e valores", icon: CheckCircle2 },
+    ]},
+    { label: "RESULTADO", items: [
+      { id: "receitas", label: "Receitas", icon: TrendingUp },
+      { id: "despesas", label: "Despesas", icon: TrendingDown },
+    ]},
+    { label: "PATRIMÔNIO", items: [
+      { id: "bp",     label: "Balanço patrimonial", icon: Building2 },
+      { id: "cap_op", label: "Capital operativo",   icon: RefreshCw },
+    ]},
   ]
+  const fundoItems: { id: Tab; label: string; cor: string }[] = fundos.map(f => ({
+    id: `fundo:${f}` as Tab,
+    label: FUNDO_NOME[f] ?? `Fundo ${f}`,
+    cor: FUNDO_COR[f] ?? "#7F8C8D",
+  }))
+  const extra: { id: Tab; label: string; icon: React.ElementType }[] = [
+    { id: "comparativo", label: "Comparativo", icon: ArrowLeftRight },
+    { id: "importar",    label: "Importar",    icon: FileUp },
+  ]
+  return { sections, fundoItems, extra }
+}
 
+// ── Sub-sidebar vertical (desktop ≥ md) ───────────────────────────────────────
+
+function BalancoSidebar({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) => void; data: MesBalanco | undefined }) {
+  const { sections, fundoItems, extra } = useNavItems(data)
   const SB = "#1B2B4B"
   const activeStyle = { background: "#FBF9F4", color: "#14264A", fontWeight: 600 as const }
   const inactiveStyle = { color: "#E6ECF7" }
+  const btnBase: React.CSSProperties = {
+    width: "100%", display: "flex", alignItems: "center", gap: 10,
+    padding: "10px 14px", borderRadius: 999, border: "none", cursor: "pointer",
+    fontSize: 14, background: "transparent", textAlign: "left",
+  }
 
   return (
-    <nav style={{ background: SB, borderRadius: 16, minWidth: 210, padding: "12px 8px", display: "flex", flexDirection: "column" as const, gap: 2 }}>
+    <nav style={{ background: SB, borderRadius: 16, width: 220, padding: "12px 8px", display: "flex", flexDirection: "column", gap: 2 }}>
       {sections.map(sec => (
         <div key={sec.label}>
-          <span style={{ display: "block", fontSize: 11, letterSpacing: ".08em", color: "#9FB0D3", padding: "8px 14px 4px" }}>
-            {sec.label}
-          </span>
+          <span style={{ display: "block", fontSize: 11, letterSpacing: ".08em", color: "#9FB0D3", padding: "8px 14px 4px" }}>{sec.label}</span>
           {sec.items.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              onClick={() => setTab(id)}
-              style={{
-                width: "100%", display: "flex", alignItems: "center", gap: 10,
-                padding: "10px 14px", borderRadius: 999, border: "none", cursor: "pointer",
-                fontSize: 14, background: "transparent", textAlign: "left" as const,
-                ...(tab === id ? activeStyle : inactiveStyle),
-              }}
-            >
+            <button key={id} onClick={() => setTab(id)} style={{ ...btnBase, ...(tab === id ? activeStyle : inactiveStyle) }}>
               {Icon && <Icon style={{ width: 16, height: 16, flexShrink: 0 }} />}
               {label}
             </button>
@@ -255,61 +251,60 @@ function BalancoSidebar({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) => v
         </div>
       ))}
 
-      {/* Fundos dinâmicos */}
-      {fundos.length > 0 && (
+      {fundoItems.length > 0 && (
         <div>
-          <span style={{ display: "block", fontSize: 11, letterSpacing: ".08em", color: "#9FB0D3", padding: "12px 14px 4px" }}>
-            FUNDOS
-          </span>
-          {fundos.map(f => {
-            const id = `fundo:${f}` as Tab
-            return (
-              <button
-                key={f}
-                onClick={() => setTab(id)}
-                style={{
-                  width: "100%", display: "flex", alignItems: "center", gap: 10,
-                  padding: "9px 14px", borderRadius: 999, border: "none", cursor: "pointer",
-                  fontSize: 13, background: "transparent", textAlign: "left" as const,
-                  ...(tab === id ? activeStyle : inactiveStyle),
-                }}
-              >
-                <span style={{ width: 10, height: 10, borderRadius: 3, background: FUNDO_COR[f] ?? "#7F8C8D", flexShrink: 0 }} />
-                {FUNDO_NOME[f] ?? `Fundo ${f}`}
-              </button>
-            )
-          })}
+          <span style={{ display: "block", fontSize: 11, letterSpacing: ".08em", color: "#9FB0D3", padding: "12px 14px 4px" }}>FUNDOS</span>
+          {fundoItems.map(({ id, label, cor }) => (
+            <button key={id} onClick={() => setTab(id)} style={{ ...btnBase, padding: "9px 14px", fontSize: 13, ...(tab === id ? activeStyle : inactiveStyle) }}>
+              <span style={{ width: 10, height: 10, borderRadius: 3, background: cor, flexShrink: 0 }} />
+              {label}
+            </button>
+          ))}
         </div>
       )}
 
-      {/* Importar (admin) */}
       <div style={{ marginTop: "auto", paddingTop: 8 }}>
-        <button
-          onClick={() => setTab("importar")}
-          style={{
-            width: "100%", display: "flex", alignItems: "center", gap: 10,
-            padding: "10px 14px", borderRadius: 999, border: "none", cursor: "pointer",
-            fontSize: 14, background: "transparent", textAlign: "left" as const,
-            ...(tab === "importar" ? activeStyle : inactiveStyle),
-          }}
-        >
-          <FileUp style={{ width: 16, height: 16, flexShrink: 0 }} />
-          Importar
-        </button>
-        <button
-          onClick={() => setTab("comparativo")}
-          style={{
-            width: "100%", display: "flex", alignItems: "center", gap: 10,
-            padding: "10px 14px", borderRadius: 999, border: "none", cursor: "pointer",
-            fontSize: 14, background: "transparent", textAlign: "left" as const,
-            ...(tab === "comparativo" ? activeStyle : inactiveStyle),
-          }}
-        >
-          <ArrowLeftRight style={{ width: 16, height: 16, flexShrink: 0 }} />
-          Comparativo
-        </button>
+        {extra.map(({ id, label, icon: Icon }) => (
+          <button key={id} onClick={() => setTab(id)} style={{ ...btnBase, ...(tab === id ? activeStyle : inactiveStyle) }}>
+            <Icon style={{ width: 16, height: 16, flexShrink: 0 }} />
+            {label}
+          </button>
+        ))}
       </div>
     </nav>
+  )
+}
+
+// ── Nav horizontal scrollável (mobile < md) ───────────────────────────────────
+
+function BalancoMobileNav({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) => void; data: MesBalanco | undefined }) {
+  const { sections, fundoItems, extra } = useNavItems(data)
+  const allItems = [
+    ...sections.flatMap(s => s.items),
+    ...fundoItems.map(f => ({ id: f.id, label: f.label })),
+    ...extra,
+  ]
+  const activeStyle: React.CSSProperties = { background: "#FBF9F4", color: "#14264A", fontWeight: 600 }
+  const inactiveStyle: React.CSSProperties = { background: "#1B2B4B", color: "#E6ECF7" }
+
+  return (
+    <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" as unknown as undefined }}>
+      <div style={{ display: "flex", gap: 8, padding: "4px 0 8px", width: "max-content" }}>
+        {allItems.map(({ id, label }) => (
+          <button
+            key={id}
+            onClick={() => setTab(id)}
+            style={{
+              padding: "8px 14px", borderRadius: 999, border: "none", cursor: "pointer",
+              fontSize: 13, whiteSpace: "nowrap",
+              ...(tab === id ? activeStyle : inactiveStyle),
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -377,10 +372,15 @@ export default function BalancoPage() {
         <MesAnoSel keys={keys} value={mesSel} onChange={setMesSel} />
       </div>
 
-      {/* Layout de duas colunas: sub-sidebar + conteúdo */}
-      <div style={{ display: "flex", gap: 20, alignItems: "flex-start" }}>
-        {/* Sub-sidebar */}
-        <div style={{ position: "sticky", top: 16, flexShrink: 0 }}>
+      {/* Nav mobile (< md) */}
+      <div className="md:hidden mb-4">
+        <BalancoMobileNav tab={tab} setTab={setTab} data={data} />
+      </div>
+
+      {/* Layout desktop: sub-sidebar + conteúdo */}
+      <div className="flex gap-5 items-start">
+        {/* Sub-sidebar (oculto no mobile) */}
+        <div className="hidden md:block" style={{ position: "sticky", top: 16, flexShrink: 0 }}>
           <BalancoSidebar tab={tab} setTab={setTab} data={data} />
         </div>
 
