@@ -13,6 +13,16 @@ import {
 import {
   MESES_BALANCO, MESES_KEYS, ULTIMO_MES, type MesBalanco, type Depto, type DreItem,
 } from "@/data/balanco/meses"
+import { MESES_BALANCO_3313, MESES_KEYS_3313, ULTIMO_MES_3313 } from "@/data/balanco/meses_3313"
+import { MESES_BALANCO_3321, MESES_KEYS_3321, ULTIMO_MES_3321 } from "@/data/balanco/meses_3321"
+import { MESES_BALANCO_3393, MESES_KEYS_3393, ULTIMO_MES_3393 } from "@/data/balanco/meses_3393"
+
+const ENTIDADES = [
+  { id: "3311", nome: "Associação Rio Sul – Religiosa",  meses: MESES_BALANCO as Record<string, MesBalanco>, keys: MESES_KEYS, ultimo: ULTIMO_MES },
+  { id: "3313", nome: "Associação Rio Sul – Lola",       meses: MESES_BALANCO_3313 as Record<string, MesBalanco>, keys: MESES_KEYS_3313, ultimo: ULTIMO_MES_3313 },
+  { id: "3321", nome: "Associação Rio Sul – Educação",   meses: MESES_BALANCO_3321 as Record<string, MesBalanco>, keys: MESES_KEYS_3321, ultimo: ULTIMO_MES_3321 },
+  { id: "3393", nome: "Associação Rio Sul – Igrejas",    meses: MESES_BALANCO_3393 as Record<string, MesBalanco>, keys: MESES_KEYS_3393, ultimo: ULTIMO_MES_3393 },
+]
 import { RESPONSAVEIS_BALANCO } from "@/data/balanco/responsaveis"
 import { ORCAMENTO_BALANCO_2026 } from "@/data/balanco/orcamento"
 
@@ -315,16 +325,18 @@ function BalancoMobileNav({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) =>
 
 export default function BalancoPage() {
   const [tab, setTab] = useState<Tab>("visao")
-  const [mesSel, setMesSel] = useState<string>(ULTIMO_MES)
-  const [mesA, setMesA] = useState<string>(MESES_KEYS[Math.max(0, MESES_KEYS.length - 2)])
-  const [mesB, setMesB] = useState<string>(ULTIMO_MES)
+  const [entidade, setEntidade] = useState("3311")
+  const entDef = ENTIDADES.find(e => e.id === entidade) ?? ENTIDADES[0]
+  const [mesSel, setMesSel] = useState<string>(entDef.ultimo)
+  const [mesA, setMesA] = useState<string>(entDef.keys[Math.max(0, entDef.keys.length - 2)])
+  const [mesB, setMesB] = useState<string>(entDef.ultimo)
   const [deptQ, setDeptQ] = useState("")
   const [deptFundo, setDeptFundo] = useState("10")
   const [importFile, setImportFile] = useState<File | null>(null)
   const [importStatus, setImportStatus] = useState<"idle"|"ok"|"erro">("idle")
   const [localMeses, setLocalMeses] = useState<Record<string, MesBalanco>>({})
 
-  const allMeses = useMemo(() => ({ ...MESES_BALANCO, ...localMeses }), [localMeses])
+  const allMeses = useMemo(() => ({ ...entDef.meses, ...localMeses }), [entDef, localMeses])
   const keys = useMemo(() => Object.keys(allMeses).sort(), [allMeses])
   const data = allMeses[mesSel] as MesBalanco | undefined
   const mesAnt = useMemo(() => {
@@ -370,9 +382,25 @@ export default function BalancoPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
           <h1 className="text-2xl font-bold text-white">Balanço</h1>
-          <p className="text-sm mt-0.5" style={{ color: "#7F8C8D" }}>Associação Rio Sul · Entidade 3311</p>
+          <p className="text-sm mt-0.5" style={{ color: "#7F8C8D" }}>{entDef.nome} · Entidade {entidade}</p>
         </div>
-        <MesAnoSel keys={keys} value={mesSel} onChange={setMesSel} />
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Seletor de entidade */}
+          <select
+            value={entidade}
+            onChange={e => {
+              const newEnt = ENTIDADES.find(x => x.id === e.target.value)!
+              setEntidade(e.target.value)
+              setMesSel(newEnt.ultimo)
+              setMesA(newEnt.keys[Math.max(0, newEnt.keys.length - 2)])
+              setMesB(newEnt.ultimo)
+            }}
+            style={{ fontSize: 12, background: "#1B2B4B", color: "#E8F4F8", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 8, padding: "6px 10px", cursor: "pointer" }}
+          >
+            {ENTIDADES.map(e => <option key={e.id} value={e.id}>{e.id} – {e.nome.split('–')[1]?.trim()}</option>)}
+          </select>
+          <MesAnoSel keys={keys} value={mesSel} onChange={setMesSel} />
+        </div>
       </div>
 
       {/* Nav mobile (< md) */}
@@ -942,6 +970,7 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
   const m = data.m - 1
   const afe = data.afe
   const cats = [...new Set(IND_DEFS.map(d => d.cat))]
+  const [mostrarFora, setMostrarFora] = useState(true)
 
   // resumo geral
   const avaliados = IND_DEFS.filter(d => (afe[d.key]?.[m] ?? null) != null)
@@ -951,19 +980,26 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
   return (
     <div className="space-y-4">
       {/* Resumo */}
-      <div className="flex gap-3 flex-wrap">
+      <div className="flex gap-3 flex-wrap items-start">
         <div className="rounded-xl px-4 py-3" style={{ background: "rgba(46,204,113,0.12)", border: "1px solid rgba(46,204,113,0.2)" }}>
           <p className="text-xs" style={{ color: "#7F8C8D" }}>Dentro do ideal</p>
           <p className="text-2xl font-bold" style={{ color: "#2ECC71" }}>{dentro.length} <span className="text-sm font-normal">de {avaliados.length}</span></p>
         </div>
         {fora.length > 0 && (
-          <div className="rounded-xl px-4 py-3" style={{ background: "rgba(231,76,60,0.12)", border: "1px solid rgba(231,76,60,0.2)" }}>
-            <p className="text-xs" style={{ color: "#7F8C8D" }}>Fora do ideal</p>
-            <div className="flex flex-wrap gap-1 mt-1">
-              {fora.map(d => (
-                <span key={d.key} className="text-xs rounded-full px-2 py-0.5" style={{ background: "rgba(231,76,60,0.2)", color: "#E74C3C" }}>{d.label}</span>
-              ))}
+          <div className="rounded-xl px-4 py-3 flex-1" style={{ background: "rgba(231,76,60,0.12)", border: "1px solid rgba(231,76,60,0.2)" }}>
+            <div className="flex items-center justify-between mb-1">
+              <p className="text-xs" style={{ color: "#7F8C8D" }}>Fora do ideal</p>
+              <button onClick={() => setMostrarFora(v => !v)} className="text-xs px-2 py-0.5 rounded" style={{ color: "#7F8C8D", background: "rgba(255,255,255,0.08)" }}>
+                {mostrarFora ? "Esconder" : "Mostrar"}
+              </button>
             </div>
+            {mostrarFora && (
+              <div className="flex flex-wrap gap-1">
+                {fora.map(d => (
+                  <span key={d.key} className="text-xs rounded-full px-2 py-0.5" style={{ background: "rgba(231,76,60,0.2)", color: "#E74C3C" }}>{d.label}</span>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -1163,6 +1199,7 @@ function OrcRealTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
   if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
   const dre = data.dre_mes
   const dreA = data.dre_acum
+  const [deptFiltro, setDeptFiltro] = useState<string>("consolidado")
 
   const linhas = DRE_ORDEM.filter(k => dre[k] || dreA[k])
 
@@ -1174,6 +1211,10 @@ function OrcRealTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
     RES_S:"Resultado s/ subvenções", RES_C:"Resultado c/ subvenções", RES_EX:"Resultado do exercício",
   }
 
+  // filtro por departamento
+  const todosDeptos = data.deptos.filter(d => d.f === "10")
+  const deptSel = deptFiltro !== "consolidado" ? todosDeptos.find(d => d.c === deptFiltro) : null
+
   const thStyle: React.CSSProperties = { padding: "6px 8px", fontSize: 11, fontWeight: 600, color: "#7F8C8D", whiteSpace: "nowrap" }
   const tdStyle = (bold: boolean, indent: boolean): React.CSSProperties => ({
     padding: "5px 8px", fontSize: 12,
@@ -1182,7 +1223,7 @@ function OrcRealTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
     color: bold ? "#fff" : "#C9D4EC",
   })
   const numStyle = (v: number | null | undefined, isBold: boolean): React.CSSProperties => ({
-    padding: "5px 8px", fontSize: 12, textAlign: "right",
+    padding: "5px 8px", fontSize: 12, textAlign: "right", whiteSpace: "nowrap",
     fontWeight: isBold ? 700 : 400,
     color: v == null ? "#7F8C8D" : v < 0 ? "#E74C3C" : "#E6ECF7",
   })
@@ -1196,49 +1237,98 @@ function OrcRealTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
 
   return (
     <div className="space-y-4">
-      <p className="text-xs" style={{ color: "#7F8C8D" }}>Comparativo realizado × orçado — {mesLabelFull(mesSel)}</p>
-      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-xs" style={{ color: "#7F8C8D" }}>Comparativo realizado × orçado — {mesLabelFull(mesSel)}</p>
+        {/* Filtro de departamento */}
+        <select
+          value={deptFiltro}
+          onChange={e => setDeptFiltro(e.target.value)}
+          style={{ fontSize: 11, background: "#13293D", color: "#E8F4F8", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 6, padding: "3px 8px", cursor: "pointer" }}
+        >
+          <option value="consolidado">Consolidado (todos)</option>
+          {todosDeptos.map(d => <option key={d.c} value={d.c}>{d.n}</option>)}
+        </select>
+      </div>
+
+      {deptSel ? (
+        /* Vista de departamento individual */
+        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+          <CardHeader className="pb-2 pt-4 px-4">
+            <CardTitle className="text-sm font-semibold text-white">{deptSel.n}</CardTitle>
+          </CardHeader>
+          <CardContent className="px-4 pb-4">
+            <table className="w-full text-xs">
               <thead>
                 <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
-                  <th style={{ ...thStyle, textAlign: "left", width: "30%" }}>Conta</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Real. Mês</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Orç. Mês</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>%</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Real. Acum.</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Orç. Acum.</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>%</th>
+                  <th style={{ ...thStyle, textAlign: "left" }}>Item</th>
+                  <th style={{ ...thStyle, textAlign: "right" }}>Valor</th>
                 </tr>
               </thead>
               <tbody>
-                {linhas.map((k, i) => {
-                  const bold = DRE_BOLD.has(k)
-                  const indent = DRE_INDENT.has(k)
-                  const rm = dre[k]?.tot ?? null
-                  const om = dre[k]?.orc ?? null
-                  const ra = dreA[k]?.tot ?? null
-                  const oa = dreA[k]?.orc ?? null
-                  const pctM = om != null && rm != null && om !== 0 ? (rm / om) * 100 : null
-                  const pctA = oa != null && ra != null && oa !== 0 ? (ra / oa) * 100 : null
-                  return (
-                    <tr key={k} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)" }}>
-                      <td style={tdStyle(bold, indent)}>{DRE_LABEL[k] ?? k}</td>
-                      <td style={numStyle(rm, bold)}>{rm != null ? brl(rm) : "—"}</td>
-                      <td style={numStyle(om, false)}>{om != null ? brl(om) : "—"}</td>
-                      <td style={pctStyle(om, rm)}>{pctM != null ? pp(pctM, 1) : "—"}</td>
-                      <td style={numStyle(ra, bold)}>{ra != null ? brl(ra) : "—"}</td>
-                      <td style={numStyle(oa, false)}>{oa != null ? brl(oa) : "—"}</td>
-                      <td style={pctStyle(oa, ra)}>{pctA != null ? pp(pctA, 1) : "—"}</td>
-                    </tr>
-                  )
-                })}
+                {[
+                  { label: "Receitas", v: deptSel.v[0] },
+                  { label: "Despesas FI", v: deptSel.v[1] },
+                  { label: "Resultado", v: deptSel.v[2] },
+                  { label: "Orçado", v: deptSel.v[3] },
+                  { label: "FI", v: deptSel.v[4] },
+                  { label: "Saldo do mês", v: deptSel.v[5] },
+                  { label: "Saldo inicial", v: deptSel.v[6] },
+                  { label: "Saldo final", v: deptSel.v[7] },
+                ].map(({ label, v }, i) => (
+                  <tr key={label} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)" }}>
+                    <td style={tdStyle(label === "Resultado", false)}>{label}</td>
+                    <td style={numStyle(v ?? null, label === "Resultado")}>{v != null ? brl(v) : "—"}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      ) : (
+        /* Vista consolidada (DRE completo) */
+        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+          <CardContent className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+                    <th style={{ ...thStyle, textAlign: "left", width: "30%" }}>Conta</th>
+                    <th style={{ ...thStyle, textAlign: "right" }}>Real. Mês</th>
+                    <th style={{ ...thStyle, textAlign: "right" }}>Orç. Mês</th>
+                    <th style={{ ...thStyle, textAlign: "right" }}>%</th>
+                    <th style={{ ...thStyle, textAlign: "right" }}>Real. Acum.</th>
+                    <th style={{ ...thStyle, textAlign: "right" }}>Orç. Acum.</th>
+                    <th style={{ ...thStyle, textAlign: "right" }}>%</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {linhas.map((k, i) => {
+                    const bold = DRE_BOLD.has(k)
+                    const indent = DRE_INDENT.has(k)
+                    const rm = dre[k]?.tot ?? null
+                    const om = dre[k]?.orc ?? null
+                    const ra = dreA[k]?.tot ?? null
+                    const oa = dreA[k]?.orc ?? null
+                    const pctM = om != null && rm != null && om !== 0 ? (rm / om) * 100 : null
+                    const pctA = oa != null && ra != null && oa !== 0 ? (ra / oa) * 100 : null
+                    return (
+                      <tr key={k} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)" }}>
+                        <td style={tdStyle(bold, indent)}>{DRE_LABEL[k] ?? k}</td>
+                        <td style={numStyle(rm, bold)}>{rm != null ? brl(rm) : "—"}</td>
+                        <td style={numStyle(om, false)}>{om != null ? brl(om) : "—"}</td>
+                        <td style={pctStyle(om, rm)}>{pctM != null ? pp(pctM, 1) : "—"}</td>
+                        <td style={numStyle(ra, bold)}>{ra != null ? brl(ra) : "—"}</td>
+                        <td style={numStyle(oa, false)}>{oa != null ? brl(oa) : "—"}</td>
+                        <td style={pctStyle(oa, ra)}>{pctA != null ? pp(pctA, 1) : "—"}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   )
 }
@@ -1456,7 +1546,7 @@ function CapOpTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: stri
                   const isActive = i === m
                   return (
                     <td key={i} style={{ padding: "4px 6px", textAlign: "right", color: v == null ? "#555" : v >= 100 ? "#2ECC71" : v >= 80 ? "#F39C12" : "#E74C3C", fontWeight: isActive ? 700 : 400 }}>
-                      {v != null ? pp(v, 0) : "—"}
+                      {v != null ? pp(v, 2) : "—"}
                     </td>
                   )
                 })}
