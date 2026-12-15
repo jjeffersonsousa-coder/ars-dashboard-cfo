@@ -332,6 +332,7 @@ export default function BalancoPage() {
   const [mesB, setMesB] = useState<string>(entDef.ultimo)
   const [deptQ, setDeptQ] = useState("")
   const [deptFundo, setDeptFundo] = useState("10")
+  const [deptResp, setDeptResp] = useState("")
   const [importFile, setImportFile] = useState<File | null>(null)
   const [importStatus, setImportStatus] = useState<"idle"|"ok"|"erro">("idle")
   const [localMeses, setLocalMeses] = useState<Record<string, MesBalanco>>({})
@@ -351,12 +352,13 @@ export default function BalancoPage() {
     return data.deptos
       .filter(d => {
         if (d.f !== deptFundo) return false
+        const resp = RESPONSAVEIS_BALANCO[`${d.f}:${d.c}`] ?? ""
+        if (deptResp && resp !== deptResp) return false
         if (!deptQ) return true
         const q = deptQ.toLowerCase()
-        const resp = RESPONSAVEIS_BALANCO[`${d.f}:${d.c}`] ?? ""
         return d.n.toLowerCase().includes(q) || d.c.includes(q) || resp.toLowerCase().includes(q)
       })
-  }, [data, deptFundo, deptQ])
+  }, [data, deptFundo, deptQ, deptResp])
 
   const handleImport = useCallback(async () => {
     if (!importFile) return
@@ -431,7 +433,9 @@ export default function BalancoPage() {
               deptos={deptos}
               deptQ={deptQ} setDeptQ={setDeptQ}
               deptFundo={deptFundo} setDeptFundo={setDeptFundo}
+              deptResp={deptResp} setDeptResp={setDeptResp}
               mesSel={mesSel}
+              allDeptos={data?.deptos ?? []}
             />
           )}
           {tab === "receitas" && (
@@ -1254,14 +1258,24 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
 
 // ── Departamentos ─────────────────────────────────────────────────────────────
 
-function DepartamentosTab({ deptos, deptQ, setDeptQ, deptFundo, setDeptFundo, mesSel }: {
+function DepartamentosTab({ deptos, allDeptos, deptQ, setDeptQ, deptFundo, setDeptFundo, deptResp, setDeptResp, mesSel }: {
   deptos: Depto[]
+  allDeptos: Depto[]
   deptQ: string; setDeptQ: (v: string) => void
   deptFundo: string; setDeptFundo: (v: string) => void
+  deptResp: string; setDeptResp: (v: string) => void
   mesSel: string
 }) {
   const [sort, setSort] = useState<"def"|"saldo"|"orc"|"var">("def")
   const FUNDO_OPTS = [{ v:"10", l:"Fundo Operacional (10)" }, { v:"25", l:"Fundo Imobilizado (25)" }, { v:"69", l:"Fundo Publicações (69)" }]
+  const respOpts = useMemo(() => {
+    const set = new Set<string>()
+    allDeptos.filter(d => d.f === deptFundo).forEach(d => {
+      const r = RESPONSAVEIS_BALANCO[`${d.f}:${d.c}`]
+      if (r && r !== "A definir" && r !== "—") set.add(r)
+    })
+    return Array.from(set).sort()
+  }, [allDeptos, deptFundo])
 
   const sorted = useMemo(() => {
     const arr = [...deptos]
@@ -1292,6 +1306,12 @@ function DepartamentosTab({ deptos, deptQ, setDeptQ, deptFundo, setDeptFundo, me
           className="text-xs rounded-lg px-3 h-8 border-0 outline-none"
           style={{ background: "#1E3A5F", color: "#1B98E0" }}>
           {FUNDO_OPTS.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
+        </select>
+        <select value={deptResp} onChange={e => setDeptResp(e.target.value)}
+          className="text-xs rounded-lg px-3 h-8 border-0 outline-none"
+          style={{ background: "#1E3A5F", color: deptResp ? "#1B98E0" : "#7F8C8D" }}>
+          <option value="">Todos responsáveis</option>
+          {respOpts.map(r => <option key={r} value={r}>{r}</option>)}
         </select>
         <select value={sort} onChange={e => setSort(e.target.value as typeof sort)}
           className="text-xs rounded-lg px-3 h-8 border-0 outline-none"
