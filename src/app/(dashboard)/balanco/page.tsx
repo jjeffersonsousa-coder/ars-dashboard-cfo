@@ -965,38 +965,223 @@ function DreTable({ dre }: { dre: DreRecord }) {
 
 // ── Índices ────────────────────────────────────────────────────────────────────
 
+function fmtI(def: IndDef, v: number | null): string {
+  if (v == null) return "—"
+  if (def.unit === "%") return pp(v)
+  if (def.unit === " dias") return v.toFixed(0) + " dias"
+  return v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + def.unit
+}
+
+function BarrasInd({ series, m, def }: { series: (number | null)[]; m: number; def: IndDef }) {
+  const vals = series.map((v, i) => ({ v, i })).filter(x => x.v != null)
+  if (!vals.length) return null
+  const amax = Math.max(...vals.map(x => Math.abs(x.v!)), def.threshold ? Math.abs(def.threshold) : 0) || 1
+  const H = 46
+  return (
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 2, position: "relative", paddingTop: 10 }}>
+      {/* threshold line */}
+      {def.threshold != null && (
+        <div style={{
+          position: "absolute", left: 0, right: 0,
+          bottom: 20 + Math.round(Math.abs(def.threshold) / amax * H),
+          borderTop: "1px dashed rgba(255,255,255,0.3)",
+          pointerEvents: "none"
+        }} />
+      )}
+      {series.map((v, i) => {
+        if (v == null) return null
+        const sem = semaforo(v, def)
+        const col = SEM_COLOR[sem]
+        const h = Math.max(3, Math.round(Math.abs(v) / amax * H))
+        const isLast = i === m
+        return (
+          <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1, minWidth: 0 }}>
+            <span style={{ fontSize: 9, fontWeight: isLast ? 700 : 500, color: sem === "vermelho" ? "#E74C3C" : "#C9D4EC", whiteSpace: "nowrap", marginBottom: 2 }}>
+              {Math.abs(v) >= 100 ? Math.round(v) : v.toFixed(1)}
+            </span>
+            <div style={{ width: "100%", height: h, background: col, opacity: isLast ? 1 : 0.5, borderRadius: 2 }} />
+            <span style={{ fontSize: 9, color: isLast ? "#E8F4F8" : "#7F8C8D", fontWeight: isLast ? 700 : 400, marginTop: 2 }}>
+              {MESES_LABEL[i]}
+            </span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function IndCard({ def, afe, m }: { def: IndDef; afe: MesBalanco["afe"]; m: number; chartMode: "bars" | "line" }) {
+  const series = afe[def.key] ?? Array(12).fill(null)
+  const v = series[m] ?? null
+  const sem = semaforo(v != null ? v : null, def)
+  const col = SEM_COLOR[sem]
+  const prev = m > 0 ? (series[m - 1] ?? null) : null
+  const delta = v != null && prev != null ? v - prev : null
+  const better = delta == null ? null : (def.goodWhenUp ? delta >= 0 : delta <= 0)
+
+  return (
+    <article style={{
+      background: "#13293D", border: "1px solid rgba(255,255,255,0.08)",
+      borderTop: `3px solid ${col}`, borderRadius: 10,
+      padding: "14px 14px 12px", display: "flex", flexDirection: "column", gap: 8
+    }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+        <span style={{ fontSize: 13, fontWeight: 500, color: "#E8F4F8", lineHeight: 1.3 }}>{def.label}</span>
+        <span style={{
+          fontSize: 10, fontWeight: 600, padding: "2px 7px", borderRadius: 20, whiteSpace: "nowrap",
+          background: sem === "verde" ? "rgba(46,204,113,0.18)" : sem === "vermelho" ? "rgba(231,76,60,0.18)" : "rgba(243,156,18,0.18)",
+          color: col
+        }}>
+          {v == null ? "sem dado" : sem === "verde" ? "dentro" : sem === "vermelho" ? "fora" : "próximo"}
+        </span>
+      </div>
+      <span style={{ fontSize: 22, fontWeight: 700, color: sem === "vermelho" ? "#E74C3C" : "#E8F4F8", fontVariantNumeric: "tabular-nums" }}>
+        {fmtI(def, v)}
+      </span>
+      {/* Chart — sparkline always */}
+      <Sparkline series={series} threshold={def.threshold} goodWhenAbove={def.goodWhenUp} currentIdx={m} w={200} h={44} />
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#7F8C8D" }}>
+        <span>Ideal {def.ideal}</span>
+        {delta != null && (
+          <span style={{ fontWeight: 600, color: better === true ? "#2ECC71" : better === false ? "#E74C3C" : "#7F8C8D" }}>
+            {delta >= 0 ? "▲" : "▼"} {Math.abs(delta).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{def.unit === "%" ? " p.p." : def.unit} vs {MESES_LABEL[m - 1]}
+          </span>
+        )}
+      </div>
+    </article>
+  )
+}
+
+function IndCardBars({ def, afe, m }: { def: IndDef; afe: MesBalanco["afe"]; m: number }) {
+  const series = afe[def.key] ?? Array(12).fill(null)
+  const v = series[m] ?? null
+  const sem = semaforo(v != null ? v : null, def)
+  const col = SEM_COLOR[sem]
+  const prev = m > 0 ? (series[m - 1] ?? null) : null
+  const delta = v != null && prev != null ? v - prev : null
+  const better = delta == null ? null : (def.goodWhenUp ? delta >= 0 : delta <= 0)
+
+  return (
+    <article style={{
+      background: "#13293D", border: "1px solid rgba(255,255,255,0.08)",
+      borderTop: `3px solid ${col}`, borderRadius: 10,
+      padding: "14px 14px 12px", display: "flex", flexDirection: "column", gap: 8
+    }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+        <span style={{ fontSize: 13, fontWeight: 500, color: "#E8F4F8", lineHeight: 1.3 }}>{def.label}</span>
+        <span style={{
+          fontSize: 10, fontWeight: 600, padding: "2px 7px", borderRadius: 20, whiteSpace: "nowrap",
+          background: sem === "verde" ? "rgba(46,204,113,0.18)" : sem === "vermelho" ? "rgba(231,76,60,0.18)" : "rgba(243,156,18,0.18)",
+          color: col
+        }}>
+          {v == null ? "sem dado" : sem === "verde" ? "dentro" : sem === "vermelho" ? "fora" : "próximo"}
+        </span>
+      </div>
+      <span style={{ fontSize: 22, fontWeight: 700, color: sem === "vermelho" ? "#E74C3C" : "#E8F4F8", fontVariantNumeric: "tabular-nums" }}>
+        {fmtI(def, v)}
+      </span>
+      <BarrasInd series={series} m={m} def={def} />
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#7F8C8D" }}>
+        <span>Ideal {def.ideal}</span>
+        {delta != null && (
+          <span style={{ fontWeight: 600, color: better === true ? "#2ECC71" : better === false ? "#E74C3C" : "#7F8C8D" }}>
+            {delta >= 0 ? "▲" : "▼"} {Math.abs(delta).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{def.unit === "%" ? " p.p." : def.unit} vs {MESES_LABEL[m - 1]}
+          </span>
+        )}
+      </div>
+    </article>
+  )
+}
+
 function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string }) {
   if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
   const m = data.m - 1
   const afe = data.afe
   const cats = [...new Set(IND_DEFS.map(d => d.cat))]
   const [mostrarFora, setMostrarFora] = useState(true)
+  const [chartMode, setChartMode] = useState<"bars" | "line">("line")
+  const [showCards, setShowCards] = useState(true)
 
   // resumo geral
   const avaliados = IND_DEFS.filter(d => (afe[d.key]?.[m] ?? null) != null)
   const dentro = avaliados.filter(d => semaforo(afe[d.key]![m]!, d) === "verde")
   const fora = avaliados.filter(d => semaforo(afe[d.key]![m]!, d) === "vermelho")
 
+  // circular gauge
+  const frac = avaliados.length ? dentro.length / avaliados.length : 0
+  const C2 = 2 * Math.PI * 38
+
+  const segBtn = (mode: "bars" | "line", label: string) => (
+    <button
+      onClick={() => { setChartMode(mode); setShowCards(true) }}
+      style={{
+        fontSize: 11, padding: "4px 10px", borderRadius: 6, border: "none", cursor: "pointer",
+        background: chartMode === mode && showCards ? "#1B98E0" : "rgba(255,255,255,0.08)",
+        color: chartMode === mode && showCards ? "#fff" : "#9FB0D3",
+        fontWeight: chartMode === mode && showCards ? 600 : 400
+      }}
+    >{label}</button>
+  )
+
   return (
     <div className="space-y-4">
-      {/* Resumo */}
-      <div className="flex gap-3 flex-wrap items-start">
-        <div className="rounded-xl px-4 py-3" style={{ background: "rgba(46,204,113,0.12)", border: "1px solid rgba(46,204,113,0.2)" }}>
-          <p className="text-xs" style={{ color: "#7F8C8D" }}>Dentro do ideal</p>
-          <p className="text-2xl font-bold" style={{ color: "#2ECC71" }}>{dentro.length} <span className="text-sm font-normal">de {avaliados.length}</span></p>
+      {/* Header com toggle de gráfico */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs" style={{ color: "#7F8C8D" }}>
+          Balanço de <strong style={{ color: "#E8F4F8" }}>{mesLabelFull(mesSel)}</strong> · índices do relatório
+        </p>
+        <div style={{ display: "flex", gap: 4 }}>
+          {segBtn("bars", "Barras por mês")}
+          {segBtn("line", "Minigráfico")}
+          <button
+            onClick={() => setShowCards(v => !v)}
+            style={{
+              fontSize: 11, padding: "4px 10px", borderRadius: 6, border: "none", cursor: "pointer",
+              background: !showCards ? "#1B98E0" : "rgba(255,255,255,0.08)",
+              color: !showCards ? "#fff" : "#9FB0D3"
+            }}
+          >{showCards ? "Esconder ▾" : "Mostrar ▴"}</button>
         </div>
+      </div>
+
+      {/* Hero: gauge + fora do ideal */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+        {/* Gauge circular */}
+        <div style={{ background: "#1B2B4B", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: "20px 24px", display: "flex", alignItems: "center", gap: 20, flex: "0 0 auto" }}>
+          <svg width="96" height="96" viewBox="0 0 96 96">
+            <circle cx="48" cy="48" r="38" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="10" />
+            <circle cx="48" cy="48" r="38" fill="none" stroke="#5BD39A" strokeWidth="10"
+              strokeLinecap="round"
+              strokeDasharray={`${(frac * C2).toFixed(1)} ${C2.toFixed(1)}`}
+              transform="rotate(-90 48 48)" />
+            <text x="48" y="54" textAnchor="middle" fontFamily="Poppins,sans-serif" fontSize="20" fontWeight="600" fill="#fff">
+              {Math.round(frac * 100)}%
+            </text>
+          </svg>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ fontSize: 11, color: "#9FB0D3" }}>Dentro do ideal em {mesLabelFull(mesSel).split("/")[0]}</span>
+            <span style={{ fontSize: 26, fontWeight: 700, color: "#fff" }}>{dentro.length} <span style={{ fontSize: 14, fontWeight: 400 }}>de {avaliados.length}</span></span>
+            <span style={{ fontSize: 12, color: "#9FB0D3" }}>{IND_DEFS.length} indicadores · {fora.length} fora da faixa</span>
+          </div>
+        </div>
+
+        {/* Fora do ideal */}
         {fora.length > 0 && (
-          <div className="rounded-xl px-4 py-3 flex-1" style={{ background: "rgba(231,76,60,0.12)", border: "1px solid rgba(231,76,60,0.2)" }}>
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-xs" style={{ color: "#7F8C8D" }}>Fora do ideal</p>
-              <button onClick={() => setMostrarFora(v => !v)} className="text-xs px-2 py-0.5 rounded" style={{ color: "#7F8C8D", background: "rgba(255,255,255,0.08)" }}>
+          <div style={{ background: "rgba(231,76,60,0.08)", border: "1px solid rgba(231,76,60,0.2)", borderRadius: 12, padding: "16px 20px", flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", color: "#9FB0D3" }}>
+                FORA DO IDEAL EM {mesLabelFull(mesSel).toUpperCase()}
+              </span>
+              <button onClick={() => setMostrarFora(v => !v)} style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, border: "none", background: "rgba(255,255,255,0.08)", color: "#9FB0D3", cursor: "pointer" }}>
                 {mostrarFora ? "Esconder" : "Mostrar"}
               </button>
             </div>
             {mostrarFora && (
-              <div className="flex flex-wrap gap-1">
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {fora.map(d => (
-                  <span key={d.key} className="text-xs rounded-full px-2 py-0.5" style={{ background: "rgba(231,76,60,0.2)", color: "#E74C3C" }}>{d.label}</span>
+                  <span key={d.key} style={{ fontSize: 12, padding: "6px 12px", borderRadius: 20, background: "rgba(231,76,60,0.2)", color: "#E74C3C", fontWeight: 500 }}>
+                    {d.label} · {fmtI(d, afe[d.key]?.[m] ?? null)}
+                  </span>
                 ))}
               </div>
             )}
@@ -1004,44 +1189,23 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
         )}
       </div>
 
-      <p className="text-xs" style={{ color: "#7F8C8D" }}>
-        Indicadores de {mesLabelFull(mesSel)}. Verde = dentro do ideal · Vermelho = fora · mini-gráfico = evolução anual.
-      </p>
-      {cats.map(cat => (
-        <Card key={cat} style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
-          <CardHeader className="pb-2 pt-4 px-4">
-            <CardTitle className="text-sm font-semibold text-white">{CAT_LABEL[cat]}</CardTitle>
-          </CardHeader>
-          <CardContent className="px-4 pb-4">
-            <div className="space-y-1">
-              {IND_DEFS.filter(d => d.cat === cat).map(def => {
-                const series = afe[def.key] ?? Array(12).fill(null)
-                const v = series[m] ?? null
-                const sem = semaforo(v != null && v !== 0 ? v : null, def)
-                return (
-                  <div key={def.key} className="flex items-center justify-between py-2 rounded-lg px-2 gap-2"
-                    style={{ background: "rgba(255,255,255,0.03)" }}>
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <div className="w-2 h-2 rounded-full shrink-0" style={{ background: SEM_COLOR[sem] }} />
-                      <span className="text-xs truncate" style={{ color: "#E8F4F8" }}>{def.label}</span>
-                    </div>
-                    <div className="hidden sm:block shrink-0">
-                      <Sparkline series={series} threshold={def.threshold} goodWhenAbove={def.goodWhenUp} currentIdx={m} w={100} h={28} />
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-xs hidden md:inline" style={{ color: "#7F8C8D" }}>Ideal: {def.ideal}</span>
-                      <span className="text-xs font-mono font-semibold w-20 text-right"
-                        style={{ color: SEM_COLOR[sem] }}>
-                        {v != null && v !== 0 ? (def.unit === "%" ? pp(v) : v.toFixed(def.unit === " dias" ? 0 : 2) + def.unit) : "—"}
-                      </span>
-                    </div>
-                  </div>
-                )
-              })}
+      {/* Grid de cards por categoria */}
+      {showCards && cats.map(cat => {
+        const defs = IND_DEFS.filter(d => d.cat === cat)
+        return (
+          <div key={cat} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "0 4px" }}>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "#E8F4F8" }}>{CAT_LABEL[cat]}</h3>
             </div>
-          </CardContent>
-        </Card>
-      ))}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 230px), 1fr))", gap: 12 }}>
+              {defs.map(def => chartMode === "bars"
+                ? <IndCardBars key={def.key} def={def} afe={afe} m={m} />
+                : <IndCard key={def.key} def={def} afe={afe} m={m} chartMode={chartMode} />
+              )}
+            </div>
+          </div>
+        )
+      })}
 
       {/* Tabela mês a mês */}
       <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
