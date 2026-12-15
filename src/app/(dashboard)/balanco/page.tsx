@@ -8,8 +8,50 @@ import { Badge } from "@/components/ui/badge"
 import {
   TrendingUp, TrendingDown, Minus, Upload, ChevronDown, ChevronUp,
   Search, AlertCircle, CheckCircle2, Info, BarChart3, Building2,
-  ArrowLeftRight, FileUp, RefreshCw, Users, ClipboardList,
+  ArrowLeftRight, FileUp, RefreshCw, Users, ClipboardList, Sun, Moon, Menu, X,
 } from "lucide-react"
+
+// ── Tema ─────────────────────────────────────────────────────────────────────
+const THEME_CSS = `
+[data-bc-theme="dark"] {
+  --bc-bg:      #13293D;
+  --bc-bg2:     #1B2B4B;
+  --bc-bg3:     #0D1B2E;
+  --bc-input:   #1E3A5F;
+  --bc-text:    #E8F4F8;
+  --bc-text2:   #E6ECF7;
+  --bc-text3:   #C9D4EC;
+  --bc-label:   #9FB0D3;
+  --bc-muted:   #7F8C8D;
+  --bc-border:  rgba(255,255,255,0.08);
+  --bc-border2: rgba(255,255,255,0.12);
+  --bc-border3: rgba(255,255,255,0.05);
+  --bc-hover:   rgba(27,152,224,0.12);
+  --bc-page:    #0A1929;
+  --bc-h1:      #FFFFFF;
+  --bc-active-bg: #FBF9F4;
+  --bc-active-fg: #14264A;
+}
+[data-bc-theme="light"] {
+  --bc-bg:      #FFFFFF;
+  --bc-bg2:     #F5F2EC;
+  --bc-bg3:     #E8E4DB;
+  --bc-input:   #EDE9E0;
+  --bc-text:    #14264A;
+  --bc-text2:   #2C4A6E;
+  --bc-text3:   #4A6080;
+  --bc-label:   #14264A;
+  --bc-muted:   #5A6A7A;
+  --bc-border:  rgba(0,0,0,0.08);
+  --bc-border2: rgba(0,0,0,0.12);
+  --bc-border3: rgba(0,0,0,0.05);
+  --bc-hover:   rgba(27,152,224,0.08);
+  --bc-page:    #FBF9F4;
+  --bc-h1:      #14264A;
+  --bc-active-bg: #14264A;
+  --bc-active-fg: #FFFFFF;
+}
+`
 import {
   MESES_BALANCO, MESES_KEYS, ULTIMO_MES, type MesBalanco, type Depto, type DreItem,
 } from "@/data/balanco/meses"
@@ -154,7 +196,7 @@ function MesAnoSel({ keys, value, onChange }: { keys: string[]; value: string; o
   )
 
   const selStyle = {
-    background: "#1E3A5F",
+    background: "var(--bc-input)",
     color: "#1B98E0",
     border: "none",
     borderRadius: "8px",
@@ -167,7 +209,7 @@ function MesAnoSel({ keys, value, onChange }: { keys: string[]; value: string; o
 
   return (
     <div className="flex items-center gap-2">
-      <label className="text-xs font-medium" style={{ color: "#7F8C8D" }}>Referência:</label>
+      <label className="text-xs font-medium" style={{ color: "var(--bc-muted)" }}>Referência:</label>
       <select value={anoSel} onChange={e => setAno(e.target.value)} style={selStyle}>
         {anos.map(a => <option key={a} value={a}>{a}</option>)}
       </select>
@@ -227,7 +269,7 @@ function useNavItems(data: MesBalanco | undefined) {
   const fundoItems: { id: Tab; label: string; cor: string }[] = fundos.map(f => ({
     id: `fundo:${f}` as Tab,
     label: FUNDO_NOME[f] ?? `Fundo ${f}`,
-    cor: FUNDO_COR[f] ?? "#7F8C8D",
+    cor: FUNDO_COR[f] ?? "var(--bc-muted)",
   }))
   const extra: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: "comparativo", label: "Comparativo", icon: ArrowLeftRight },
@@ -241,9 +283,9 @@ function useNavItems(data: MesBalanco | undefined) {
 
 function BalancoSidebar({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) => void; data: MesBalanco | undefined }) {
   const { sections, fundoItems, extra } = useNavItems(data)
-  const SB = "#1B2B4B"
-  const activeStyle = { background: "#FBF9F4", color: "#14264A", fontWeight: 600 as const }
-  const inactiveStyle = { color: "#E6ECF7" }
+  const SB = "var(--bc-bg2)"
+  const activeStyle = { background: "var(--bc-active-bg)", color: "var(--bc-active-fg)", fontWeight: 600 as const }
+  const inactiveStyle = { color: "var(--bc-text2)" }
   const btnBase: React.CSSProperties = {
     width: "100%", display: "flex", alignItems: "center", gap: 10,
     padding: "10px 14px", borderRadius: 999, border: "none", cursor: "pointer",
@@ -254,7 +296,7 @@ function BalancoSidebar({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) => v
     <nav style={{ background: SB, borderRadius: 16, width: 220, padding: "12px 8px", display: "flex", flexDirection: "column", gap: 2 }}>
       {sections.map(sec => (
         <div key={sec.label}>
-          <span style={{ display: "block", fontSize: 11, letterSpacing: ".08em", color: "#9FB0D3", padding: "8px 14px 4px" }}>{sec.label}</span>
+          <span style={{ display: "block", fontSize: 11, letterSpacing: ".08em", color: "var(--bc-label)", padding: "8px 14px 4px" }}>{sec.label}</span>
           {sec.items.map(({ id, label, icon: Icon }) => (
             <button key={id} onClick={() => setTab(id)} style={{ ...btnBase, ...(tab === id ? activeStyle : inactiveStyle) }}>
               {Icon && <Icon style={{ width: 16, height: 16, flexShrink: 0 }} />}
@@ -266,7 +308,7 @@ function BalancoSidebar({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) => v
 
       {fundoItems.length > 0 && (
         <div>
-          <span style={{ display: "block", fontSize: 11, letterSpacing: ".08em", color: "#9FB0D3", padding: "12px 14px 4px" }}>FUNDOS</span>
+          <span style={{ display: "block", fontSize: 11, letterSpacing: ".08em", color: "var(--bc-label)", padding: "12px 14px 4px" }}>FUNDOS</span>
           {fundoItems.map(({ id, label, cor }) => (
             <button key={id} onClick={() => setTab(id)} style={{ ...btnBase, padding: "9px 14px", fontSize: 13, ...(tab === id ? activeStyle : inactiveStyle) }}>
               <span style={{ width: 10, height: 10, borderRadius: 3, background: cor, flexShrink: 0 }} />
@@ -292,31 +334,67 @@ function BalancoSidebar({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) => v
 
 function BalancoMobileNav({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) => void; data: MesBalanco | undefined }) {
   const { sections, fundoItems, extra } = useNavItems(data)
-  const allItems = [
-    ...sections.flatMap(s => s.items),
-    ...fundoItems.map(f => ({ id: f.id, label: f.label })),
-    ...extra,
+  const [open, setOpen] = useState(false)
+
+  const allSections = [
+    ...sections,
+    ...(fundoItems.length > 0 ? [{ label: "FUNDOS", items: fundoItems }] : []),
+    { label: "CONTROLE", items: extra },
   ]
-  const activeStyle: React.CSSProperties = { background: "#FBF9F4", color: "#14264A", fontWeight: 600 }
-  const inactiveStyle: React.CSSProperties = { background: "#1B2B4B", color: "#E6ECF7" }
+
+  const currentLabel = allSections.flatMap(s => s.items).find(i => i.id === tab)?.label ?? "Menu"
+
+  const activeStyle: React.CSSProperties = { background: "var(--bc-active-bg)", color: "var(--bc-active-fg)", fontWeight: 600 }
+  const inactiveStyle: React.CSSProperties = { color: "var(--bc-text2)" }
 
   return (
-    <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" as unknown as undefined }}>
-      <div style={{ display: "flex", gap: 8, padding: "4px 0 8px", width: "max-content" }}>
-        {allItems.map(({ id, label }) => (
-          <button
-            key={id}
-            onClick={() => setTab(id)}
-            style={{
-              padding: "8px 14px", borderRadius: 999, border: "none", cursor: "pointer",
-              fontSize: 13, whiteSpace: "nowrap",
-              ...(tab === id ? activeStyle : inactiveStyle),
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <div style={{ background: "var(--bc-bg2)", borderRadius: 14, overflow: "hidden", border: "1px solid var(--bc-border)" }}>
+      {/* Barra compacta sempre visível */}
+      <button
+        onClick={() => setOpen(o => !o)}
+        style={{
+          width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between",
+          padding: "12px 16px", background: "transparent", border: "none", cursor: "pointer",
+          color: "var(--bc-text)", fontSize: 14, fontWeight: 600,
+        }}
+      >
+        <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Menu style={{ width: 18, height: 18, color: "var(--bc-muted)" }} />
+          {currentLabel}
+        </span>
+        {open
+          ? <X style={{ width: 18, height: 18, color: "var(--bc-muted)" }} />
+          : <ChevronDown style={{ width: 18, height: 18, color: "var(--bc-muted)" }} />
+        }
+      </button>
+
+      {/* Menu expandido */}
+      {open && (
+        <div style={{ borderTop: "1px solid var(--bc-border)", padding: "8px" }}>
+          {allSections.map(sec => (
+            <div key={sec.label}>
+              <span style={{ display: "block", fontSize: 10, letterSpacing: ".08em", color: "var(--bc-label)", padding: "8px 10px 4px", fontWeight: 600 }}>
+                {sec.label}
+              </span>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, paddingBottom: 6 }}>
+                {sec.items.map(({ id, label }) => (
+                  <button
+                    key={id}
+                    onClick={() => { setTab(id); setOpen(false) }}
+                    style={{
+                      padding: "7px 14px", borderRadius: 999, border: "none", cursor: "pointer",
+                      fontSize: 13, whiteSpace: "nowrap",
+                      ...(tab === id ? activeStyle : { ...inactiveStyle, background: "var(--bc-bg)", color: "var(--bc-text2)" }),
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -325,6 +403,7 @@ function BalancoMobileNav({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) =>
 
 export default function BalancoPage() {
   const [tab, setTab] = useState<Tab>("visao")
+  const [theme, setTheme] = useState<"dark"|"light">("dark")
   const [entidade, setEntidade] = useState("3311")
   const entDef = ENTIDADES.find(e => e.id === entidade) ?? ENTIDADES[0]
   const [mesSel, setMesSel] = useState<string>(entDef.ultimo)
@@ -379,12 +458,13 @@ export default function BalancoPage() {
   const fundoTab = tab.startsWith("fundo:") ? tab.slice(6) : null
 
   return (
-    <div>
+    <div data-bc-theme={theme} style={{ background: "var(--bc-page)", minHeight: "100vh", margin: "-1rem", padding: "1rem" }}>
+      <style>{THEME_CSS}</style>
       {/* Header fixo */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Balanço</h1>
-          <p className="text-sm mt-0.5" style={{ color: "#7F8C8D" }}>{entDef.nome} · Entidade {entidade}</p>
+          <h1 className="text-2xl font-bold" style={{ color: "var(--bc-h1)" }}>Balanço</h1>
+          <p className="text-sm mt-0.5" style={{ color: "var(--bc-muted)" }}>{entDef.nome} · Entidade {entidade}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {/* Seletor de entidade */}
@@ -397,11 +477,24 @@ export default function BalancoPage() {
               setMesA(newEnt.keys[Math.max(0, newEnt.keys.length - 2)])
               setMesB(newEnt.ultimo)
             }}
-            style={{ fontSize: 12, background: "#1B2B4B", color: "#E8F4F8", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 8, padding: "6px 10px", cursor: "pointer" }}
+            style={{ fontSize: 12, background: "var(--bc-bg2)", color: "var(--bc-text)", border: "1px solid var(--bc-border2)", borderRadius: 8, padding: "6px 10px", cursor: "pointer" }}
           >
             {ENTIDADES.map(e => <option key={e.id} value={e.id}>{e.id} – {e.nome.split('–')[1]?.trim()}</option>)}
           </select>
           <MesAnoSel keys={keys} value={mesSel} onChange={setMesSel} />
+          {/* Toggle de tema */}
+          <button
+            onClick={() => setTheme(t => t === "dark" ? "light" : "dark")}
+            title={theme === "dark" ? "Mudar para tema claro" : "Mudar para tema escuro"}
+            style={{
+              display: "flex", alignItems: "center", justifyContent: "center",
+              width: 34, height: 34, borderRadius: 8, border: "1px solid var(--bc-border2)",
+              background: "var(--bc-bg2)", color: "var(--bc-text)", cursor: "pointer",
+              flexShrink: 0,
+            }}
+          >
+            {theme === "dark" ? <Sun style={{ width: 16, height: 16 }} /> : <Moon style={{ width: 16, height: 16 }} />}
+          </button>
         </div>
       </div>
 
@@ -506,17 +599,17 @@ function KpiCard({ label, value, sub, color = "#1B98E0", trendVal }: {
 }) {
   const t = trend(trendVal)
   return (
-    <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+    <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
       <CardContent className="pt-4 pb-4">
-        <p className="text-xs font-medium mb-1" style={{ color: "#7F8C8D" }}>{label}</p>
+        <p className="text-xs font-medium mb-1" style={{ color: "var(--bc-muted)" }}>{label}</p>
         <p className="text-xl font-bold" style={{ color }}>{value}</p>
-        {sub && <p className="text-xs mt-0.5" style={{ color: "#7F8C8D" }}>{sub}</p>}
+        {sub && <p className="text-xs mt-0.5" style={{ color: "var(--bc-muted)" }}>{sub}</p>}
         {trendVal != null && (
           <div className="flex items-center gap-1 mt-1">
             {t === "up" ? <TrendingUp className="w-3 h-3" style={{ color: "#2ECC71" }} />
             : t === "down" ? <TrendingDown className="w-3 h-3" style={{ color: "#E74C3C" }} />
-            : <Minus className="w-3 h-3" style={{ color: "#7F8C8D" }} />}
-            <span className="text-xs" style={{ color: t === "up" ? "#2ECC71" : t === "down" ? "#E74C3C" : "#7F8C8D" }}>
+            : <Minus className="w-3 h-3" style={{ color: "var(--bc-muted)" }} />}
+            <span className="text-xs" style={{ color: t === "up" ? "#2ECC71" : t === "down" ? "#E74C3C" : "var(--bc-muted)" }}>
               {pct(trendVal)}
             </span>
           </div>
@@ -535,12 +628,12 @@ function AnelSVG({ value, max, ok, label, valTxt, ideal, size = 84 }: {
   const r = size / 2 - 8
   const circ = 2 * Math.PI * r
   const f = value == null ? 0 : Math.max(0, Math.min(value / max, 1))
-  const col = ok == null ? "#7F8C8D" : ok ? "#2ECC71" : "#E74C3C"
+  const col = ok == null ? "var(--bc-muted)" : ok ? "#2ECC71" : "#E74C3C"
   const dash = (f * circ).toFixed(1)
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth={7} />
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--bc-border2)" strokeWidth={7} />
         <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={col} strokeWidth={7}
           strokeLinecap="round"
           strokeDasharray={`${dash} ${circ.toFixed(1)}`}
@@ -551,8 +644,8 @@ function AnelSVG({ value, max, ok, label, valTxt, ideal, size = 84 }: {
           {valTxt}
         </text>
       </svg>
-      <span style={{ fontSize: 11, fontWeight: 600, color: "#E8F4F8", maxWidth: size + 10 }}>{label}</span>
-      <span style={{ fontSize: 10, color: "#7F8C8D" }}>Ideal {ideal}</span>
+      <span style={{ fontSize: 11, fontWeight: 600, color: "var(--bc-text)", maxWidth: size + 10 }}>{label}</span>
+      <span style={{ fontSize: 10, color: "var(--bc-muted)" }}>Ideal {ideal}</span>
     </div>
   )
 }
@@ -564,13 +657,13 @@ function GaugeSVG({ pct: pctVal, ok }: { pct: number | null; ok: boolean }) {
   const col = ok ? "#2ECC71" : "#E74C3C"
   return (
     <svg viewBox="0 0 240 140" width="100%" style={{ maxWidth: 220 }}>
-      <path d="M24 124 A96 96 0 0 1 216 124" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={18} strokeLinecap="round" />
+      <path d="M24 124 A96 96 0 0 1 216 124" fill="none" stroke="var(--bc-border)" strokeWidth={18} strokeLinecap="round" />
       <path d="M24 124 A96 96 0 0 1 216 124" fill="none" stroke={col} strokeWidth={18}
         strokeLinecap="round" strokeDasharray={`${(f * 301.6).toFixed(1)} 302`} />
       <text x={120} y={100} textAnchor="middle" fontFamily="Poppins,sans-serif" fontSize={30} fontWeight={700} fill="#fff">
         {pctVal == null ? "—" : pctVal.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%"}
       </text>
-      <text x={120} y={122} textAnchor="middle" fontSize={11} fill="#7F8C8D">do mínimo · ideal &gt; 100%</text>
+      <text x={120} y={122} textAnchor="middle" fontSize={11} fill="var(--bc-muted)">do mínimo · ideal &gt; 100%</text>
     </svg>
   )
 }
@@ -592,12 +685,12 @@ function Sparkline({ series, threshold, goodWhenAbove, currentIdx, w = 120, h = 
   const pts = series.map((v, i) => v == null ? null : `${(pad + i * step).toFixed(1)},${ys(v)}`).filter(Boolean).join(" ")
   const curV = series[currentIdx]
   const ok = curV == null ? null : threshold == null ? null : goodWhenAbove ? curV >= threshold : curV <= threshold
-  const lineCol = ok == null ? "#7F8C8D" : ok ? "#2ECC71" : "#E74C3C"
+  const lineCol = ok == null ? "var(--bc-muted)" : ok ? "#2ECC71" : "#E74C3C"
   return (
     <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} style={{ overflow: "visible" }}>
       {threshold != null && (
         <line x1={pad} x2={w - pad} y1={ys(threshold)} y2={ys(threshold)}
-          stroke="#7F8C8D" strokeWidth={1} strokeDasharray="3 3" />
+          stroke="var(--bc-muted)" strokeWidth={1} strokeDasharray="3 3" />
       )}
       <polyline points={pts} fill="none" stroke={lineCol} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
       {curV != null && (
@@ -640,7 +733,7 @@ function GraficoMensal({ allMeses, ano, mesAtual }: {
               <div title={`Receitas ${mi(r)}`} style={{ width: 6, background: "#2ECC71", height: barH(r), borderRadius: "2px 2px 0 0", minHeight: r ? 2 : 0 }} />
               <div title={`Despesas ${mi(d)}`} style={{ width: 6, background: "#E74C3C", height: barH(d), borderRadius: "2px 2px 0 0", minHeight: d ? 2 : 0 }} />
             </div>
-            <span style={{ fontSize: 9, color: isActive ? "#fff" : "#7F8C8D", marginTop: 2, fontWeight: isActive ? 700 : 400 }}>
+            <span style={{ fontSize: 9, color: isActive ? "#fff" : "var(--bc-muted)", marginTop: 2, fontWeight: isActive ? 700 : 400 }}>
               {MESES_LABEL[m - 1]}
             </span>
           </div>
@@ -681,10 +774,10 @@ function AlertasCard({ data }: { data: MesBalanco }) {
   ;(data.avisos ?? []).forEach(t => alertas.push({ nivel: 2, titulo: "Aviso de importação", detalhe: t }))
 
   alertas.sort((a, b) => a.nivel - b.nivel)
-  const COR = ["#E74C3C", "#F39C12", "#7F8C8D"] as const
+  const COR = ["#E74C3C", "#F39C12", "var(--bc-muted)"] as const
 
   return (
-    <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+    <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
       <CardHeader className="pb-2 pt-4 px-4">
         <CardTitle className="text-sm font-semibold text-white flex items-center gap-2">
           <AlertCircle className="w-4 h-4" style={{ color: "#F39C12" }} />
@@ -700,8 +793,8 @@ function AlertasCard({ data }: { data: MesBalanco }) {
               <div key={i} className="flex gap-2 items-start">
                 <span style={{ width: 8, height: 8, borderRadius: "50%", background: COR[al.nivel], flexShrink: 0, marginTop: 3 }} />
                 <div>
-                  <p className="text-xs font-semibold" style={{ color: "#E8F4F8" }}>{al.titulo}</p>
-                  <p className="text-xs" style={{ color: "#7F8C8D" }}>{al.detalhe}</p>
+                  <p className="text-xs font-semibold" style={{ color: "var(--bc-text)" }}>{al.titulo}</p>
+                  <p className="text-xs" style={{ color: "var(--bc-muted)" }}>{al.detalhe}</p>
                 </div>
               </div>
             ))}
@@ -719,7 +812,7 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel, allMeses }: {
   mesSel: string
   allMeses: Record<string, MesBalanco>
 }) {
-  if (!data || !kpis) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  if (!data || !kpis) return <p className="text-sm" style={{ color: "var(--bc-muted)" }}>Dados não disponíveis.</p>
 
   const varRec = kpis.recOp && mesAnt?.dre_mes.RECEITAS?.tot
     ? ((kpis.recOp - mesAnt.dre_mes.RECEITAS.tot) / Math.abs(mesAnt.dre_mes.RECEITAS.tot)) * 100
@@ -771,7 +864,7 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel, allMeses }: {
         <Badge style={{ background: isFinal ? "#1E4D2B" : "#4D3A1E", color: isFinal ? "#2ECC71" : "#F39C12" }}>
           {isFinal ? "Balanço final" : "Preliminar"}
         </Badge>
-        <Badge style={{ background: "#1E2D3D", color: "#7F8C8D" }}>{mesLabelFull(mesSel)}</Badge>
+        <Badge style={{ background: "#1E2D3D", color: "var(--bc-muted)" }}>{mesLabelFull(mesSel)}</Badge>
       </div>
 
       {/* KPIs principais */}
@@ -784,15 +877,15 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel, allMeses }: {
 
       {/* Hero acumulado + barra de progresso */}
       {resAcum && (
-        <Card style={{ background: "#1B2B4B", border: "1px solid rgba(255,255,255,0.1)" }}>
+        <Card style={{ background: "var(--bc-bg2)", border: "1px solid rgba(255,255,255,0.1)" }}>
           <CardContent className="px-5 py-4 space-y-3">
             <div className="flex flex-wrap justify-between gap-3 items-start">
               <div>
-                <p className="text-xs" style={{ color: "#9FB0D3" }}>Resultado acumulado jan–{MESES_LABEL[m]}</p>
+                <p className="text-xs" style={{ color: "var(--bc-label)" }}>Resultado acumulado jan–{MESES_LABEL[m]}</p>
                 <p className="text-3xl font-bold mt-1" style={{ color: resAcum.tot >= 0 ? "#2ECC71" : "#E74C3C" }}>
                   {brl(resAcum.tot)}
                 </p>
-                <p className="text-sm mt-1" style={{ color: "#9FB0D3" }}>
+                <p className="text-sm mt-1" style={{ color: "var(--bc-label)" }}>
                   Orçado: {brl(resAcum.orc)}
                 </p>
               </div>
@@ -804,10 +897,10 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel, allMeses }: {
             {/* barra receitas vs orçado */}
             {recExPct != null && (
               <div className="space-y-1">
-                <div style={{ position: "relative", height: 10, borderRadius: 999, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}>
+                <div style={{ position: "relative", height: 10, borderRadius: 999, background: "var(--bc-border2)", overflow: "hidden" }}>
                   <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${Math.min(recExPct, 100).toFixed(1)}%`, background: "linear-gradient(90deg,#4F7BDB,#8FB2F5)", borderRadius: 999 }} />
                 </div>
-                <div className="flex justify-between text-xs" style={{ color: "#9FB0D3" }}>
+                <div className="flex justify-between text-xs" style={{ color: "var(--bc-label)" }}>
                   <span>Receitas: {recExPct.toFixed(1)}% do orçado</span>
                   <span>meta = 100%</span>
                 </div>
@@ -820,8 +913,8 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel, allMeses }: {
                 { label: "Receitas financeiras", v: recFinAcum, dre: dreAcum.A318A },
                 { label: "Subvenções líquidas", v: subvLiqAcum, dre: dreAcum.A319 },
               ].map(({ label, v, dre: dr }) => (
-                <div key={label} className="rounded-xl p-3" style={{ background: "rgba(255,255,255,0.06)" }}>
-                  <p className="text-xs" style={{ color: "#9FB0D3" }}>{label}</p>
+                <div key={label} className="rounded-xl p-3" style={{ background: "var(--bc-border3)" }}>
+                  <p className="text-xs" style={{ color: "var(--bc-label)" }}>{label}</p>
                   <p className="text-base font-bold text-white mt-0.5">{mi(v)}</p>
                   {dr?.varp != null && (
                     <p className="text-xs mt-0.5" style={{ color: dr.varp >= 0 ? "#2ECC71" : "#E74C3C" }}>
@@ -837,11 +930,11 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel, allMeses }: {
 
       {/* Gráfico mensal + Capital operativo */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
           <CardHeader className="pb-1 pt-4 px-4">
             <CardTitle className="text-sm font-semibold text-white flex items-center gap-3">
               Evolução mensal {ano}
-              <span className="flex items-center gap-2 text-xs font-normal" style={{ color: "#7F8C8D" }}>
+              <span className="flex items-center gap-2 text-xs font-normal" style={{ color: "var(--bc-muted)" }}>
                 <span className="inline-block w-3 h-2 rounded-sm" style={{ background: "#2ECC71" }} /> Receitas
                 <span className="inline-block w-3 h-2 rounded-sm" style={{ background: "#E74C3C" }} /> Despesas
               </span>
@@ -852,7 +945,7 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel, allMeses }: {
           </CardContent>
         </Card>
 
-        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
           <CardHeader className="pb-1 pt-4 px-4">
             <CardTitle className="text-sm font-semibold text-white">Capital operativo</CardTitle>
           </CardHeader>
@@ -865,9 +958,9 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel, allMeses }: {
                 { l: "Ativo líquido", v: aldDias != null ? `${aldDias.toFixed(0)} dias` : "—" },
                 { l: "Disponível", v: mi(dispVal) },
               ].map(({ l, v }) => (
-                <div key={l} className="rounded-lg p-2" style={{ background: "rgba(255,255,255,0.04)" }}>
-                  <p style={{ color: "#7F8C8D" }}>{l}</p>
-                  <p className="font-semibold mt-0.5" style={{ color: "#E8F4F8" }}>{v}</p>
+                <div key={l} className="rounded-lg p-2" style={{ background: "var(--bc-border3)" }}>
+                  <p style={{ color: "var(--bc-muted)" }}>{l}</p>
+                  <p className="font-semibold mt-0.5" style={{ color: "var(--bc-text)" }}>{v}</p>
                 </div>
               ))}
             </div>
@@ -876,7 +969,7 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel, allMeses }: {
       </div>
 
       {/* Anéis de índices */}
-      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
         <CardHeader className="pb-2 pt-4 px-4">
           <CardTitle className="text-sm font-semibold text-white">Índices de {MESES_FULL[m]}</CardTitle>
         </CardHeader>
@@ -898,7 +991,7 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel, allMeses }: {
 
       {/* DRE do mês */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
           <CardHeader className="pb-2 pt-4 px-4">
             <CardTitle className="text-sm font-semibold text-white">DRE — Mês</CardTitle>
           </CardHeader>
@@ -906,7 +999,7 @@ function VisaoGeral({ data, kpis, mesAnt, mesSel, allMeses }: {
             <DreTable dre={dre} />
           </CardContent>
         </Card>
-        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
           <CardHeader className="pb-2 pt-4 px-4">
             <CardTitle className="text-sm font-semibold text-white">DRE — Acumulado</CardTitle>
           </CardHeader>
@@ -930,10 +1023,10 @@ function DreTable({ dre }: { dre: DreRecord }) {
     <table className="w-full text-xs">
       <thead>
         <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
-          <th className="text-left pb-1.5 font-medium" style={{ color: "#7F8C8D" }}>Item</th>
-          <th className="text-right pb-1.5 font-medium" style={{ color: "#7F8C8D" }}>Realizado</th>
-          <th className="text-right pb-1.5 font-medium" style={{ color: "#7F8C8D" }}>Orçado</th>
-          <th className="text-right pb-1.5 font-medium" style={{ color: "#7F8C8D" }}>Var%</th>
+          <th className="text-left pb-1.5 font-medium" style={{ color: "var(--bc-muted)" }}>Item</th>
+          <th className="text-right pb-1.5 font-medium" style={{ color: "var(--bc-muted)" }}>Realizado</th>
+          <th className="text-right pb-1.5 font-medium" style={{ color: "var(--bc-muted)" }}>Orçado</th>
+          <th className="text-right pb-1.5 font-medium" style={{ color: "var(--bc-muted)" }}>Var%</th>
         </tr>
       </thead>
       <tbody>
@@ -944,16 +1037,16 @@ function DreTable({ dre }: { dre: DreRecord }) {
           const nome = row.nome ?? k
           const varp = row.varp ?? (row.orc ? (row.tot - row.orc) / Math.abs(row.orc) * 100 : null)
           const isRes = k.startsWith("RES")
-          const posColor = isRes ? (row.tot >= 0 ? "#2ECC71" : "#E74C3C") : "#E8F4F8"
+          const posColor = isRes ? (row.tot >= 0 ? "#2ECC71" : "#E74C3C") : "var(--bc-text)"
           return (
             <tr key={k} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-              <td className={`py-1 ${indent ? "pl-4" : ""}`} style={{ color: bold ? "#E8F4F8" : "#AAB7B8", fontWeight: bold ? 600 : 400 }}>
+              <td className={`py-1 ${indent ? "pl-4" : ""}`} style={{ color: bold ? "var(--bc-text)" : "var(--bc-muted)", fontWeight: bold ? 600 : 400 }}>
                 {nome}
               </td>
               <td className="text-right py-1 font-mono" style={{ color: posColor, fontWeight: bold ? 600 : 400 }}>
                 {brl(row.tot)}
               </td>
-              <td className="text-right py-1 font-mono" style={{ color: "#7F8C8D" }}>
+              <td className="text-right py-1 font-mono" style={{ color: "var(--bc-muted)" }}>
                 {brl(row.orc)}
               </td>
               <td className="text-right py-1 font-mono" style={{ color: varp != null && varp >= 0 ? "#2ECC71" : "#E74C3C" }}>
@@ -1000,11 +1093,11 @@ function BarrasInd({ series, m, def }: { series: (number | null)[]; m: number; d
         const isLast = i === m
         return (
           <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: 1, minWidth: 0 }}>
-            <span style={{ fontSize: 9, fontWeight: isLast ? 700 : 500, color: sem === "vermelho" ? "#E74C3C" : "#C9D4EC", whiteSpace: "nowrap", marginBottom: 2 }}>
+            <span style={{ fontSize: 9, fontWeight: isLast ? 700 : 500, color: sem === "vermelho" ? "#E74C3C" : "var(--bc-text3)", whiteSpace: "nowrap", marginBottom: 2 }}>
               {Math.abs(v) >= 100 ? Math.round(v) : v.toFixed(1)}
             </span>
             <div style={{ width: "100%", height: h, background: col, opacity: isLast ? 1 : 0.5, borderRadius: 2 }} />
-            <span style={{ fontSize: 9, color: isLast ? "#E8F4F8" : "#7F8C8D", fontWeight: isLast ? 700 : 400, marginTop: 2 }}>
+            <span style={{ fontSize: 9, color: isLast ? "var(--bc-text)" : "var(--bc-muted)", fontWeight: isLast ? 700 : 400, marginTop: 2 }}>
               {MESES_LABEL[i]}
             </span>
           </div>
@@ -1025,12 +1118,12 @@ function IndCard({ def, afe, m }: { def: IndDef; afe: MesBalanco["afe"]; m: numb
 
   return (
     <article style={{
-      background: "#13293D", border: "1px solid rgba(255,255,255,0.08)",
+      background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)",
       borderTop: `3px solid ${col}`, borderRadius: 10,
       padding: "14px 14px 12px", display: "flex", flexDirection: "column", gap: 8
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 500, color: "#E8F4F8", lineHeight: 1.3 }}>{def.label}</span>
+        <span style={{ fontSize: 13, fontWeight: 500, color: "var(--bc-text)", lineHeight: 1.3 }}>{def.label}</span>
         <span style={{
           fontSize: 10, fontWeight: 600, padding: "2px 7px", borderRadius: 20, whiteSpace: "nowrap",
           background: sem === "verde" ? "rgba(46,204,113,0.18)" : sem === "vermelho" ? "rgba(231,76,60,0.18)" : "rgba(243,156,18,0.18)",
@@ -1039,15 +1132,15 @@ function IndCard({ def, afe, m }: { def: IndDef; afe: MesBalanco["afe"]; m: numb
           {v == null ? "sem dado" : sem === "verde" ? "dentro" : sem === "vermelho" ? "fora" : "próximo"}
         </span>
       </div>
-      <span style={{ fontSize: 22, fontWeight: 700, color: sem === "vermelho" ? "#E74C3C" : "#E8F4F8", fontVariantNumeric: "tabular-nums" }}>
+      <span style={{ fontSize: 22, fontWeight: 700, color: sem === "vermelho" ? "#E74C3C" : "var(--bc-text)", fontVariantNumeric: "tabular-nums" }}>
         {fmtI(def, v)}
       </span>
       {/* Chart — sparkline always */}
       <Sparkline series={series} threshold={def.threshold} goodWhenAbove={def.goodWhenUp} currentIdx={m} w={200} h={44} />
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#7F8C8D" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--bc-muted)" }}>
         <span>Ideal {def.ideal}</span>
         {delta != null && (
-          <span style={{ fontWeight: 600, color: better === true ? "#2ECC71" : better === false ? "#E74C3C" : "#7F8C8D" }}>
+          <span style={{ fontWeight: 600, color: better === true ? "#2ECC71" : better === false ? "#E74C3C" : "var(--bc-muted)" }}>
             {delta >= 0 ? "▲" : "▼"} {Math.abs(delta).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{def.unit === "%" ? " p.p." : def.unit} vs {MESES_LABEL[m - 1]}
           </span>
         )}
@@ -1067,12 +1160,12 @@ function IndCardBars({ def, afe, m }: { def: IndDef; afe: MesBalanco["afe"]; m: 
 
   return (
     <article style={{
-      background: "#13293D", border: "1px solid rgba(255,255,255,0.08)",
+      background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)",
       borderTop: `3px solid ${col}`, borderRadius: 10,
       padding: "14px 14px 12px", display: "flex", flexDirection: "column", gap: 8
     }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-        <span style={{ fontSize: 13, fontWeight: 500, color: "#E8F4F8", lineHeight: 1.3 }}>{def.label}</span>
+        <span style={{ fontSize: 13, fontWeight: 500, color: "var(--bc-text)", lineHeight: 1.3 }}>{def.label}</span>
         <span style={{
           fontSize: 10, fontWeight: 600, padding: "2px 7px", borderRadius: 20, whiteSpace: "nowrap",
           background: sem === "verde" ? "rgba(46,204,113,0.18)" : sem === "vermelho" ? "rgba(231,76,60,0.18)" : "rgba(243,156,18,0.18)",
@@ -1081,14 +1174,14 @@ function IndCardBars({ def, afe, m }: { def: IndDef; afe: MesBalanco["afe"]; m: 
           {v == null ? "sem dado" : sem === "verde" ? "dentro" : sem === "vermelho" ? "fora" : "próximo"}
         </span>
       </div>
-      <span style={{ fontSize: 22, fontWeight: 700, color: sem === "vermelho" ? "#E74C3C" : "#E8F4F8", fontVariantNumeric: "tabular-nums" }}>
+      <span style={{ fontSize: 22, fontWeight: 700, color: sem === "vermelho" ? "#E74C3C" : "var(--bc-text)", fontVariantNumeric: "tabular-nums" }}>
         {fmtI(def, v)}
       </span>
       <BarrasInd series={series} m={m} def={def} />
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#7F8C8D" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--bc-muted)" }}>
         <span>Ideal {def.ideal}</span>
         {delta != null && (
-          <span style={{ fontWeight: 600, color: better === true ? "#2ECC71" : better === false ? "#E74C3C" : "#7F8C8D" }}>
+          <span style={{ fontWeight: 600, color: better === true ? "#2ECC71" : better === false ? "#E74C3C" : "var(--bc-muted)" }}>
             {delta >= 0 ? "▲" : "▼"} {Math.abs(delta).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{def.unit === "%" ? " p.p." : def.unit} vs {MESES_LABEL[m - 1]}
           </span>
         )}
@@ -1098,7 +1191,7 @@ function IndCardBars({ def, afe, m }: { def: IndDef; afe: MesBalanco["afe"]; m: 
 }
 
 function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string }) {
-  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  if (!data) return <p className="text-sm" style={{ color: "var(--bc-muted)" }}>Dados não disponíveis.</p>
   const m = data.m - 1
   const afe = data.afe
   const cats = [...new Set(IND_DEFS.map(d => d.cat))]
@@ -1120,8 +1213,8 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
       onClick={() => { setChartMode(mode); setShowCards(true) }}
       style={{
         fontSize: 11, padding: "4px 10px", borderRadius: 6, border: "none", cursor: "pointer",
-        background: chartMode === mode && showCards ? "#1B98E0" : "rgba(255,255,255,0.08)",
-        color: chartMode === mode && showCards ? "#fff" : "#9FB0D3",
+        background: chartMode === mode && showCards ? "#1B98E0" : "var(--bc-border)",
+        color: chartMode === mode && showCards ? "#fff" : "var(--bc-label)",
         fontWeight: chartMode === mode && showCards ? 600 : 400
       }}
     >{label}</button>
@@ -1131,8 +1224,8 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
     <div className="space-y-4">
       {/* Header com toggle de gráfico */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs" style={{ color: "#7F8C8D" }}>
-          Balanço de <strong style={{ color: "#E8F4F8" }}>{mesLabelFull(mesSel)}</strong> · índices do relatório
+        <p className="text-xs" style={{ color: "var(--bc-muted)" }}>
+          Balanço de <strong style={{ color: "var(--bc-text)" }}>{mesLabelFull(mesSel)}</strong> · índices do relatório
         </p>
         <div style={{ display: "flex", gap: 4 }}>
           {segBtn("bars", "Barras por mês")}
@@ -1141,8 +1234,8 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
             onClick={() => setShowCards(v => !v)}
             style={{
               fontSize: 11, padding: "4px 10px", borderRadius: 6, border: "none", cursor: "pointer",
-              background: !showCards ? "#1B98E0" : "rgba(255,255,255,0.08)",
-              color: !showCards ? "#fff" : "#9FB0D3"
+              background: !showCards ? "#1B98E0" : "var(--bc-border)",
+              color: !showCards ? "#fff" : "var(--bc-label)"
             }}
           >{showCards ? "Esconder ▾" : "Mostrar ▴"}</button>
         </div>
@@ -1151,9 +1244,9 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
       {/* Hero: gauge + fora do ideal */}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
         {/* Gauge circular */}
-        <div style={{ background: "#1B2B4B", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: "20px 24px", display: "flex", alignItems: "center", gap: 20, flex: "0 0 auto" }}>
+        <div style={{ background: "var(--bc-bg2)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: "20px 24px", display: "flex", alignItems: "center", gap: 20, flex: "0 0 auto" }}>
           <svg width="96" height="96" viewBox="0 0 96 96">
-            <circle cx="48" cy="48" r="38" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="10" />
+            <circle cx="48" cy="48" r="38" fill="none" stroke="var(--bc-border2)" strokeWidth="10" />
             <circle cx="48" cy="48" r="38" fill="none" stroke="#5BD39A" strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray={`${(frac * C2).toFixed(1)} ${C2.toFixed(1)}`}
@@ -1163,9 +1256,9 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
             </text>
           </svg>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ fontSize: 11, color: "#9FB0D3" }}>Dentro do ideal em {mesLabelFull(mesSel).split("/")[0]}</span>
+            <span style={{ fontSize: 11, color: "var(--bc-label)" }}>Dentro do ideal em {mesLabelFull(mesSel).split("/")[0]}</span>
             <span style={{ fontSize: 26, fontWeight: 700, color: "#fff" }}>{dentro.length} <span style={{ fontSize: 14, fontWeight: 400 }}>de {avaliados.length}</span></span>
-            <span style={{ fontSize: 12, color: "#9FB0D3" }}>{IND_DEFS.length} indicadores · {fora.length} fora da faixa</span>
+            <span style={{ fontSize: 12, color: "var(--bc-label)" }}>{IND_DEFS.length} indicadores · {fora.length} fora da faixa</span>
           </div>
         </div>
 
@@ -1173,10 +1266,10 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
         {fora.length > 0 && (
           <div style={{ background: "rgba(231,76,60,0.08)", border: "1px solid rgba(231,76,60,0.2)", borderRadius: 12, padding: "16px 20px", flex: "1 1 300px", display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", color: "#9FB0D3" }}>
+              <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", color: "var(--bc-label)" }}>
                 FORA DO IDEAL EM {mesLabelFull(mesSel).toUpperCase()}
               </span>
-              <button onClick={() => setMostrarFora(v => !v)} style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, border: "none", background: "rgba(255,255,255,0.08)", color: "#9FB0D3", cursor: "pointer" }}>
+              <button onClick={() => setMostrarFora(v => !v)} style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, border: "none", background: "var(--bc-border)", color: "var(--bc-label)", cursor: "pointer" }}>
                 {mostrarFora ? "Esconder" : "Mostrar"}
               </button>
             </div>
@@ -1199,7 +1292,7 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
         return (
           <div key={cat} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10, padding: "0 4px" }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "#E8F4F8" }}>{CAT_LABEL[cat]}</h3>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600, color: "var(--bc-text)" }}>{CAT_LABEL[cat]}</h3>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 230px), 1fr))", gap: 12 }}>
               {defs.map(def => chartMode === "bars"
@@ -1212,7 +1305,7 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
       })}
 
       {/* Tabela mês a mês */}
-      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
         <CardHeader className="pb-2 pt-4 px-4">
           <CardTitle className="text-sm font-semibold text-white">Acompanhamento mês a mês — {data.ano}</CardTitle>
         </CardHeader>
@@ -1221,10 +1314,10 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
             <table className="w-full text-xs" style={{ minWidth: 900 }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
-                  <th className="text-left px-4 py-2" style={{ color: "#7F8C8D", fontWeight: 600 }}>Indicador</th>
-                  <th className="px-2 py-2 text-right" style={{ color: "#7F8C8D", fontWeight: 600 }}>Ideal</th>
+                  <th className="text-left px-4 py-2" style={{ color: "var(--bc-muted)", fontWeight: 600 }}>Indicador</th>
+                  <th className="px-2 py-2 text-right" style={{ color: "var(--bc-muted)", fontWeight: 600 }}>Ideal</th>
                   {MESES_LABEL.map((ml, i) => (
-                    <th key={i} className="px-2 py-2 text-right" style={{ color: i === m ? "#1B98E0" : "#7F8C8D", fontWeight: i === m ? 700 : 400 }}>{ml}</th>
+                    <th key={i} className="px-2 py-2 text-right" style={{ color: i === m ? "#1B98E0" : "var(--bc-muted)", fontWeight: i === m ? 700 : 400 }}>{ml}</th>
                   ))}
                 </tr>
               </thead>
@@ -1233,13 +1326,13 @@ function IndicesTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
                   const series = afe[def.key] ?? Array(12).fill(null)
                   return (
                     <tr key={def.key} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-                      <td className="px-4 py-1.5" style={{ color: "#E8F4F8" }}>{def.label}</td>
-                      <td className="px-2 py-1.5 text-right" style={{ color: "#7F8C8D" }}>{def.ideal}</td>
+                      <td className="px-4 py-1.5" style={{ color: "var(--bc-text)" }}>{def.label}</td>
+                      <td className="px-2 py-1.5 text-right" style={{ color: "var(--bc-muted)" }}>{def.ideal}</td>
                       {series.map((v, i) => {
                         const sem2 = v != null ? semaforo(v, def) : null
                         return (
                           <td key={i} className="px-2 py-1.5 text-right font-mono"
-                            style={{ color: sem2 === "vermelho" ? "#E74C3C" : sem2 === "verde" ? "#2ECC71" : "#7F8C8D", fontWeight: i === m ? 700 : 400, background: i === m ? "rgba(27,152,224,0.07)" : "transparent" }}>
+                            style={{ color: sem2 === "vermelho" ? "#E74C3C" : sem2 === "verde" ? "#2ECC71" : "var(--bc-muted)", fontWeight: i === m ? 700 : 400, background: i === m ? "var(--bc-hover)" : "transparent" }}>
                             {v != null ? (def.unit === "%" ? v.toFixed(2) : v.toFixed(def.unit === " dias" ? 0 : 2)) : ""}
                           </td>
                         )
@@ -1294,52 +1387,52 @@ function DepartamentosTab({ deptos, allDeptos, deptQ, setDeptQ, deptFundo, setDe
       {/* Filtros */}
       <div className="flex flex-wrap gap-2 items-center">
         <div className="relative">
-          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "#7F8C8D" }} />
+          <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--bc-muted)" }} />
           <Input
             value={deptQ} onChange={e => setDeptQ(e.target.value)}
             placeholder="Buscar departamento ou responsável…"
             className="pl-8 h-8 text-xs w-64"
-            style={{ background: "#1E3A5F", border: "none", color: "white" }}
+            style={{ background: "var(--bc-input)", border: "none", color: "white" }}
           />
         </div>
         <select value={deptFundo} onChange={e => setDeptFundo(e.target.value)}
           className="text-xs rounded-lg px-3 h-8 border-0 outline-none"
-          style={{ background: "#1E3A5F", color: "#1B98E0" }}>
+          style={{ background: "var(--bc-input)", color: "#1B98E0" }}>
           {FUNDO_OPTS.map(o => <option key={o.v} value={o.v}>{o.l}</option>)}
         </select>
         <select value={deptResp} onChange={e => setDeptResp(e.target.value)}
           className="text-xs rounded-lg px-3 h-8 border-0 outline-none"
-          style={{ background: "#1E3A5F", color: deptResp ? "#1B98E0" : "#7F8C8D" }}>
+          style={{ background: "var(--bc-input)", color: deptResp ? "#1B98E0" : "var(--bc-muted)" }}>
           <option value="">Todos responsáveis</option>
           {respOpts.map(r => <option key={r} value={r}>{r}</option>)}
         </select>
         <select value={sort} onChange={e => setSort(e.target.value as typeof sort)}
           className="text-xs rounded-lg px-3 h-8 border-0 outline-none"
-          style={{ background: "#1E3A5F", color: "#7F8C8D" }}>
+          style={{ background: "var(--bc-input)", color: "var(--bc-muted)" }}>
           <option value="def">Ordem padrão</option>
           <option value="saldo">Por saldo do mês</option>
           <option value="orc">Por orçado</option>
           <option value="var">Por variação</option>
         </select>
-        <span className="text-xs" style={{ color: "#7F8C8D" }}>{sorted.length} departamentos · {mesLabelFull(mesSel)}</span>
+        <span className="text-xs" style={{ color: "var(--bc-muted)" }}>{sorted.length} departamentos · {mesLabelFull(mesSel)}</span>
       </div>
 
       {/* Tabela */}
-      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
-                  <th className="text-left px-3 py-2.5 font-medium" style={{ color: "#7F8C8D" }}>Código</th>
-                  <th className="text-left px-3 py-2.5 font-medium" style={{ color: "#7F8C8D" }}>Departamento</th>
-                  <th className="text-left px-3 py-2.5 font-medium" style={{ color: "#7F8C8D" }}>Responsável</th>
-                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "#7F8C8D" }}>Receita</th>
-                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "#7F8C8D" }}>Despesa (FI)</th>
-                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "#7F8C8D" }}>Líquido</th>
-                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "#7F8C8D" }}>Orçado</th>
-                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "#7F8C8D" }}>Saldo mês</th>
-                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "#7F8C8D" }}>Saldo fim</th>
+                  <th className="text-left px-3 py-2.5 font-medium" style={{ color: "var(--bc-muted)" }}>Código</th>
+                  <th className="text-left px-3 py-2.5 font-medium" style={{ color: "var(--bc-muted)" }}>Departamento</th>
+                  <th className="text-left px-3 py-2.5 font-medium" style={{ color: "var(--bc-muted)" }}>Responsável</th>
+                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "var(--bc-muted)" }}>Receita</th>
+                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "var(--bc-muted)" }}>Despesa (FI)</th>
+                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "var(--bc-muted)" }}>Líquido</th>
+                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "var(--bc-muted)" }}>Orçado</th>
+                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "var(--bc-muted)" }}>Saldo mês</th>
+                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "var(--bc-muted)" }}>Saldo fim</th>
                 </tr>
               </thead>
               <tbody>
@@ -1351,22 +1444,22 @@ function DepartamentosTab({ deptos, allDeptos, deptQ, setDeptQ, deptFundo, setDe
                   return (
                     <tr key={d.c + i}
                       style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", transition: "background .15s" }}
-                      onMouseEnter={e => (e.currentTarget.style.background = "rgba(27,152,224,0.12)")}
+                      onMouseEnter={e => (e.currentTarget.style.background = "var(--bc-hover)")}
                       onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                      <td className="px-3 py-2 font-mono" style={{ color: "#7F8C8D" }}>{d.c}</td>
-                      <td className="px-3 py-2 max-w-[200px]" style={{ color: "#E8F4F8" }}>{d.n}</td>
+                      <td className="px-3 py-2 font-mono" style={{ color: "var(--bc-muted)" }}>{d.c}</td>
+                      <td className="px-3 py-2 max-w-[200px]" style={{ color: "var(--bc-text)" }}>{d.n}</td>
                       <td className="px-3 py-2" style={{ color: "#1B98E0" }}>{resp}</td>
                       <td className="px-3 py-2 text-right font-mono" style={{ color: "#2ECC71" }}>{brl(rec)}</td>
                       <td className="px-3 py-2 text-right font-mono" style={{ color: "#E74C3C" }}>{brl(despFI)}</td>
                       <td className="px-3 py-2 text-right font-mono" style={{ color: liq >= 0 ? "#2ECC71" : "#E74C3C" }}>{brl(liq)}</td>
-                      <td className="px-3 py-2 text-right font-mono" style={{ color: "#7F8C8D" }}>{brl(orc)}</td>
+                      <td className="px-3 py-2 text-right font-mono" style={{ color: "var(--bc-muted)" }}>{brl(orc)}</td>
                       <td className="px-3 py-2 text-right font-mono" style={{ color: saldoMes >= 0 ? "#2ECC71" : "#E74C3C" }}>{brl(saldoMes)}</td>
                       <td className="px-3 py-2 text-right font-mono" style={{ color: saldoFim >= 0 ? "#2ECC71" : "#E74C3C" }}>{brl(saldoFim)}</td>
                     </tr>
                   )
                 })}
                 {sorted.length === 0 && (
-                  <tr><td colSpan={9} className="px-3 py-6 text-center text-xs" style={{ color: "#7F8C8D" }}>Nenhum departamento encontrado.</td></tr>
+                  <tr><td colSpan={9} className="px-3 py-6 text-center text-xs" style={{ color: "var(--bc-muted)" }}>Nenhum departamento encontrado.</td></tr>
                 )}
               </tbody>
             </table>
@@ -1380,7 +1473,7 @@ function DepartamentosTab({ deptos, allDeptos, deptQ, setDeptQ, deptFundo, setDe
 // ── Orçado × Realizado ───────────────────────────────────────────────────────
 
 function OrcRealTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string }) {
-  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  if (!data) return <p className="text-sm" style={{ color: "var(--bc-muted)" }}>Dados não disponíveis.</p>
   const dre = data.dre_mes
   const dreA = data.dre_acum
   const [deptFiltro, setDeptFiltro] = useState<string>("consolidado")
@@ -1399,35 +1492,35 @@ function OrcRealTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
   const todosDeptos = data.deptos.filter(d => d.f === "10")
   const deptSel = deptFiltro !== "consolidado" ? todosDeptos.find(d => d.c === deptFiltro) : null
 
-  const thStyle: React.CSSProperties = { padding: "6px 8px", fontSize: 11, fontWeight: 600, color: "#7F8C8D", whiteSpace: "nowrap" }
+  const thStyle: React.CSSProperties = { padding: "6px 8px", fontSize: 11, fontWeight: 600, color: "var(--bc-muted)", whiteSpace: "nowrap" }
   const tdStyle = (bold: boolean, indent: boolean): React.CSSProperties => ({
     padding: "5px 8px", fontSize: 12,
     fontWeight: bold ? 700 : 400,
     paddingLeft: indent ? 20 : 8,
-    color: bold ? "#fff" : "#C9D4EC",
+    color: bold ? "#fff" : "var(--bc-text3)",
   })
   const numStyle = (v: number | null | undefined, isBold: boolean): React.CSSProperties => ({
     padding: "5px 8px", fontSize: 12, textAlign: "right", whiteSpace: "nowrap",
     fontWeight: isBold ? 700 : 400,
-    color: v == null ? "#7F8C8D" : v < 0 ? "#E74C3C" : "#E6ECF7",
+    color: v == null ? "var(--bc-muted)" : v < 0 ? "#E74C3C" : "var(--bc-text2)",
   })
   const pctStyle = (orc: number | null | undefined, real: number | null | undefined): React.CSSProperties => {
     const ok = orc != null && real != null && orc !== 0 ? real / orc : null
     return {
       padding: "5px 8px", fontSize: 11, textAlign: "right",
-      color: ok == null ? "#7F8C8D" : ok >= 0.95 ? "#2ECC71" : ok >= 0.8 ? "#F39C12" : "#E74C3C",
+      color: ok == null ? "var(--bc-muted)" : ok >= 0.95 ? "#2ECC71" : ok >= 0.8 ? "#F39C12" : "#E74C3C",
     }
   }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-xs" style={{ color: "#7F8C8D" }}>Comparativo realizado × orçado — {mesLabelFull(mesSel)}</p>
+        <p className="text-xs" style={{ color: "var(--bc-muted)" }}>Comparativo realizado × orçado — {mesLabelFull(mesSel)}</p>
         {/* Filtro de departamento */}
         <select
           value={deptFiltro}
           onChange={e => setDeptFiltro(e.target.value)}
-          style={{ fontSize: 11, background: "#13293D", color: "#E8F4F8", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 6, padding: "3px 8px", cursor: "pointer" }}
+          style={{ fontSize: 11, background: "var(--bc-bg)", color: "var(--bc-text)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 6, padding: "3px 8px", cursor: "pointer" }}
         >
           <option value="consolidado">Consolidado (todos)</option>
           {todosDeptos.map(d => <option key={d.c} value={d.c}>{d.n}</option>)}
@@ -1437,10 +1530,10 @@ function OrcRealTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
       {deptSel ? (
         /* Vista de departamento individual */
         <div style={{ maxWidth: 640 }}>
-          <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+          <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
             <CardHeader className="pb-2 pt-4 px-4">
               <CardTitle className="text-sm font-semibold text-white">{deptSel.n}</CardTitle>
-              <p className="text-xs" style={{ color: "#7F8C8D" }}>Fundo {deptSel.f} · {mesLabelFull(mesSel)}</p>
+              <p className="text-xs" style={{ color: "var(--bc-muted)" }}>Fundo {deptSel.f} · {mesLabelFull(mesSel)}</p>
             </CardHeader>
             <CardContent className="px-4 pb-4">
               {/* KPIs rápidos */}
@@ -1451,7 +1544,7 @@ function OrcRealTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
                   { label: "Resultado", v: deptSel.v[2], color: (deptSel.v[2] ?? 0) >= 0 ? "#2ECC71" : "#E74C3C" },
                 ].map(({ label, v, color }) => (
                   <div key={label} style={{ background: "rgba(255,255,255,0.05)", borderRadius: 8, padding: "10px 12px" }}>
-                    <p style={{ fontSize: 10, color: "#7F8C8D", marginBottom: 4 }}>{label}</p>
+                    <p style={{ fontSize: 10, color: "var(--bc-muted)", marginBottom: 4 }}>{label}</p>
                     <p style={{ fontSize: 14, fontWeight: 700, color, whiteSpace: "nowrap" }}>{v != null ? brl(v) : "—"}</p>
                   </div>
                 ))}
@@ -1482,11 +1575,11 @@ function OrcRealTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
               {/* % execução */}
               {deptSel.v[3] != null && deptSel.v[2] != null && deptSel.v[3] !== 0 && (
                 <div style={{ marginTop: 14 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "#7F8C8D", marginBottom: 4 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--bc-muted)", marginBottom: 4 }}>
                     <span>Execução orçamentária</span>
-                    <span style={{ fontWeight: 600, color: "#E8F4F8" }}>{((deptSel.v[2]! / deptSel.v[3]!) * 100).toFixed(1)}%</span>
+                    <span style={{ fontWeight: 600, color: "var(--bc-text)" }}>{((deptSel.v[2]! / deptSel.v[3]!) * 100).toFixed(1)}%</span>
                   </div>
-                  <div style={{ height: 6, borderRadius: 999, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}>
+                  <div style={{ height: 6, borderRadius: 999, background: "var(--bc-border2)", overflow: "hidden" }}>
                     <div style={{ height: "100%", borderRadius: 999, background: "#1B98E0", width: `${Math.min(Math.abs((deptSel.v[2]! / deptSel.v[3]!) * 100), 100).toFixed(1)}%` }} />
                   </div>
                 </div>
@@ -1496,7 +1589,7 @@ function OrcRealTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
         </div>
       ) : (
         /* Vista consolidada (DRE completo) */
-        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
               <table className="w-full">
@@ -1559,7 +1652,7 @@ const DRE_LABEL_MAP: Record<string, string> = {
 }
 
 function DreSecaoTab({ data, secao, mesSel }: { data: MesBalanco | undefined; secao: "receitas"|"despesas"; mesSel: string }) {
-  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  if (!data) return <p className="text-sm" style={{ color: "var(--bc-muted)" }}>Dados não disponíveis.</p>
   const linhas = DRE_SECAO[secao]
   const titulo = secao === "receitas" ? "Receitas" : "Despesas"
   const cor = secao === "receitas" ? "#2ECC71" : "#E74C3C"
@@ -1572,15 +1665,15 @@ function DreSecaoTab({ data, secao, mesSel }: { data: MesBalanco | undefined; se
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
-        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
           <CardContent className="pt-4 pb-4">
-            <p className="text-xs mb-1" style={{ color: "#7F8C8D" }}>{titulo} — Mês</p>
+            <p className="text-xs mb-1" style={{ color: "var(--bc-muted)" }}>{titulo} — Mês</p>
             <p className="text-xl font-bold" style={{ color: cor }}>{mi(totMes)}</p>
           </CardContent>
         </Card>
-        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+        <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
           <CardContent className="pt-4 pb-4">
-            <p className="text-xs mb-1" style={{ color: "#7F8C8D" }}>{titulo} — Acumulado</p>
+            <p className="text-xs mb-1" style={{ color: "var(--bc-muted)" }}>{titulo} — Acumulado</p>
             <p className="text-xl font-bold" style={{ color: cor }}>{mi(totAcum)}</p>
           </CardContent>
         </Card>
@@ -1588,7 +1681,7 @@ function DreSecaoTab({ data, secao, mesSel }: { data: MesBalanco | undefined; se
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {(["dre_mes", "dre_acum"] as const).map(campo => (
-          <Card key={campo} style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+          <Card key={campo} style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
             <CardHeader className="pb-2 pt-4 px-4">
               <CardTitle className="text-sm font-semibold text-white">
                 {titulo} — {campo === "dre_mes" ? "Mês" : "Acumulado"}
@@ -1598,9 +1691,9 @@ function DreSecaoTab({ data, secao, mesSel }: { data: MesBalanco | undefined; se
               <table className="w-full text-xs">
                 <thead>
                   <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
-                    <th style={{ textAlign: "left", padding: "4px 0", color: "#7F8C8D", fontWeight: 600 }}>Conta</th>
-                    <th style={{ textAlign: "right", padding: "4px 0", color: "#7F8C8D", fontWeight: 600 }}>Realizado</th>
-                    <th style={{ textAlign: "right", padding: "4px 0", color: "#7F8C8D", fontWeight: 600 }}>Orçado</th>
+                    <th style={{ textAlign: "left", padding: "4px 0", color: "var(--bc-muted)", fontWeight: 600 }}>Conta</th>
+                    <th style={{ textAlign: "right", padding: "4px 0", color: "var(--bc-muted)", fontWeight: 600 }}>Realizado</th>
+                    <th style={{ textAlign: "right", padding: "4px 0", color: "var(--bc-muted)", fontWeight: 600 }}>Orçado</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1611,13 +1704,13 @@ function DreSecaoTab({ data, secao, mesSel }: { data: MesBalanco | undefined; se
                     const indent = DRE_INDENT.has(k)
                     return (
                       <tr key={k} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-                        <td style={{ padding: "4px 0 4px", paddingLeft: indent ? 12 : 0, fontWeight: bold ? 700 : 400, color: bold ? "#fff" : "#C9D4EC" }}>
+                        <td style={{ padding: "4px 0 4px", paddingLeft: indent ? 12 : 0, fontWeight: bold ? 700 : 400, color: bold ? "#fff" : "var(--bc-text3)" }}>
                           {DRE_LABEL_MAP[k] ?? k}
                         </td>
-                        <td style={{ textAlign: "right", padding: "4px 0", fontWeight: bold ? 700 : 400, color: (v.tot ?? 0) < 0 ? "#E74C3C" : "#E6ECF7" }}>
+                        <td style={{ textAlign: "right", padding: "4px 0", fontWeight: bold ? 700 : 400, color: (v.tot ?? 0) < 0 ? "#E74C3C" : "var(--bc-text2)" }}>
                           {brl(v.tot)}
                         </td>
-                        <td style={{ textAlign: "right", padding: "4px 0", color: "#7F8C8D" }}>
+                        <td style={{ textAlign: "right", padding: "4px 0", color: "var(--bc-muted)" }}>
                           {v.orc != null ? brl(v.orc) : "—"}
                         </td>
                       </tr>
@@ -1646,25 +1739,25 @@ const BP_GRUPOS: { label: string; keys: string[] }[] = [
 ]
 
 function BpTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string }) {
-  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  if (!data) return <p className="text-sm" style={{ color: "var(--bc-muted)" }}>Dados não disponíveis.</p>
   const bp = data.bp
 
   const todasKeys = Object.keys(bp)
 
   return (
     <div className="space-y-4">
-      <p className="text-xs" style={{ color: "#7F8C8D" }}>Balanço patrimonial — {mesLabelFull(mesSel)}</p>
-      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <p className="text-xs" style={{ color: "var(--bc-muted)" }}>Balanço patrimonial — {mesLabelFull(mesSel)}</p>
+      <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
-                  <th style={{ padding: "8px", textAlign: "left", color: "#7F8C8D", fontWeight: 600 }}>Conta</th>
-                  <th style={{ padding: "8px", textAlign: "right", color: "#7F8C8D", fontWeight: 600 }}>Total</th>
-                  <th style={{ padding: "8px", textAlign: "right", color: "#7F8C8D", fontWeight: 600 }}>AV%</th>
-                  <th style={{ padding: "8px", textAlign: "right", color: "#7F8C8D", fontWeight: 600 }}>Período ant.</th>
-                  <th style={{ padding: "8px", textAlign: "right", color: "#7F8C8D", fontWeight: 600 }}>AH%</th>
+                  <th style={{ padding: "8px", textAlign: "left", color: "var(--bc-muted)", fontWeight: 600 }}>Conta</th>
+                  <th style={{ padding: "8px", textAlign: "right", color: "var(--bc-muted)", fontWeight: 600 }}>Total</th>
+                  <th style={{ padding: "8px", textAlign: "right", color: "var(--bc-muted)", fontWeight: 600 }}>AV%</th>
+                  <th style={{ padding: "8px", textAlign: "right", color: "var(--bc-muted)", fontWeight: 600 }}>Período ant.</th>
+                  <th style={{ padding: "8px", textAlign: "right", color: "var(--bc-muted)", fontWeight: 600 }}>AH%</th>
                 </tr>
               </thead>
               <tbody>
@@ -1673,16 +1766,16 @@ function BpTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string 
                   const isTotal = k === "ATIVO" || k === "PASSIVO" || k === "PL_FIM"
                   return (
                     <tr key={k} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)" }}>
-                      <td style={{ padding: "5px 8px", fontWeight: isTotal ? 700 : 400, color: isTotal ? "#fff" : "#C9D4EC" }}>
+                      <td style={{ padding: "5px 8px", fontWeight: isTotal ? 700 : 400, color: isTotal ? "#fff" : "var(--bc-text3)" }}>
                         {v.nome ?? k}
                       </td>
-                      <td style={{ padding: "5px 8px", textAlign: "right", fontWeight: isTotal ? 700 : 400, color: (v.tot ?? 0) < 0 ? "#E74C3C" : "#E6ECF7" }}>
+                      <td style={{ padding: "5px 8px", textAlign: "right", fontWeight: isTotal ? 700 : 400, color: (v.tot ?? 0) < 0 ? "#E74C3C" : "var(--bc-text2)" }}>
                         {brl(v.tot)}
                       </td>
-                      <td style={{ padding: "5px 8px", textAlign: "right", color: "#7F8C8D" }}>
+                      <td style={{ padding: "5px 8px", textAlign: "right", color: "var(--bc-muted)" }}>
                         {v.av != null ? pp(v.av, 1) : "—"}
                       </td>
-                      <td style={{ padding: "5px 8px", textAlign: "right", color: "#7F8C8D" }}>
+                      <td style={{ padding: "5px 8px", textAlign: "right", color: "var(--bc-muted)" }}>
                         {v.tot_ant != null ? brl(v.tot_ant) : "—"}
                       </td>
                       <td style={{ padding: "5px 8px", textAlign: "right", color: v.ah != null && v.ah >= 0 ? "#2ECC71" : "#E74C3C" }}>
@@ -1703,7 +1796,7 @@ function BpTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string 
 // ── Capital Operativo ─────────────────────────────────────────────────────────
 
 function CapOpTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string }) {
-  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  if (!data) return <p className="text-sm" style={{ color: "var(--bc-muted)" }}>Dados não disponíveis.</p>
   const a = data.afe
   const m = data.m - 1
 
@@ -1720,15 +1813,15 @@ function CapOpTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: stri
 
   return (
     <div className="space-y-4">
-      <p className="text-xs" style={{ color: "#7F8C8D" }}>Capital operativo e liquidez — {mesLabelFull(mesSel)}</p>
+      <p className="text-xs" style={{ color: "var(--bc-muted)" }}>Capital operativo e liquidez — {mesLabelFull(mesSel)}</p>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {items.map(({ label, key, fmt }) => {
           const val = (a[key]?.[m]) ?? null
           return (
-            <Card key={key} style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+            <Card key={key} style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
               <CardContent className="pt-4 pb-4">
-                <p className="text-xs mb-1" style={{ color: "#7F8C8D" }}>{label}</p>
-                <p className="text-lg font-bold" style={{ color: val == null ? "#7F8C8D" : "#1B98E0" }}>{fmt(val)}</p>
+                <p className="text-xs mb-1" style={{ color: "var(--bc-muted)" }}>{label}</p>
+                <p className="text-lg font-bold" style={{ color: val == null ? "var(--bc-muted)" : "#1B98E0" }}>{fmt(val)}</p>
               </CardContent>
             </Card>
           )
@@ -1736,7 +1829,7 @@ function CapOpTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: stri
       </div>
 
       {/* Evolução mensal do capital operativo */}
-      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
         <CardHeader className="pb-2 pt-4 px-4">
           <CardTitle className="text-sm font-semibold text-white">Evolução — % Capital operativo (ano)</CardTitle>
         </CardHeader>
@@ -1745,7 +1838,7 @@ function CapOpTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: stri
             <thead>
               <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
                 {MESES_LABEL.map((ml, i) => (
-                  <th key={i} style={{ padding: "4px 6px", textAlign: "right", color: i === m ? "#1B98E0" : "#7F8C8D", fontWeight: i === m ? 700 : 400 }}>{ml}</th>
+                  <th key={i} style={{ padding: "4px 6px", textAlign: "right", color: i === m ? "#1B98E0" : "var(--bc-muted)", fontWeight: i === m ? 700 : 400 }}>{ml}</th>
                 ))}
               </tr>
             </thead>
@@ -1772,7 +1865,7 @@ function CapOpTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: stri
 // ── Fundo (por fundo) ─────────────────────────────────────────────────────────
 
 function FundoTab({ data, fundo, mesSel }: { data: MesBalanco | undefined; fundo: string; mesSel: string }) {
-  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  if (!data) return <p className="text-sm" style={{ color: "var(--bc-muted)" }}>Dados não disponíveis.</p>
   const fundoDeptos = data.deptos.filter(d => d.f === fundo)
   const totais = data.deptos_totais[fundo]
   const nomeFundo = FUNDO_NOME[fundo] ?? `Fundo ${fundo}`
@@ -1791,15 +1884,15 @@ function FundoTab({ data, fundo, mesSel }: { data: MesBalanco | undefined; fundo
       <div className="flex items-center gap-2">
         <span style={{ width: 12, height: 12, borderRadius: 3, background: cor, display: "inline-block" }} />
         <p className="text-sm font-semibold text-white">{nomeFundo}</p>
-        <span className="text-xs" style={{ color: "#7F8C8D" }}>· {mesLabelFull(mesSel)}</span>
+        <span className="text-xs" style={{ color: "var(--bc-muted)" }}>· {mesLabelFull(mesSel)}</span>
       </div>
 
       {kpis.length > 0 && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {kpis.map(({ label, v }) => (
-            <Card key={label} style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+            <Card key={label} style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
               <CardContent className="pt-4 pb-4">
-                <p className="text-xs mb-1" style={{ color: "#7F8C8D" }}>{label}</p>
+                <p className="text-xs mb-1" style={{ color: "var(--bc-muted)" }}>{label}</p>
                 <p className="text-lg font-bold" style={{ color: v < 0 ? "#E74C3C" : cor }}>{mi(v)}</p>
               </CardContent>
             </Card>
@@ -1807,7 +1900,7 @@ function FundoTab({ data, fundo, mesSel }: { data: MesBalanco | undefined; fundo
         </div>
       )}
 
-      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
         <CardHeader className="pb-2 pt-4 px-4">
           <CardTitle className="text-sm font-semibold text-white">Departamentos — {fundoDeptos.length}</CardTitle>
         </CardHeader>
@@ -1816,10 +1909,10 @@ function FundoTab({ data, fundo, mesSel }: { data: MesBalanco | undefined; fundo
             <table className="w-full text-xs">
               <thead>
                 <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
-                  <th style={{ padding: "6px 8px", textAlign: "left", color: "#7F8C8D", fontWeight: 600 }}>Código</th>
-                  <th style={{ padding: "6px 8px", textAlign: "left", color: "#7F8C8D", fontWeight: 600 }}>Departamento</th>
-                  <th style={{ padding: "6px 8px", textAlign: "right", color: "#7F8C8D", fontWeight: 600 }}>Resultado</th>
-                  <th style={{ padding: "6px 8px", textAlign: "right", color: "#7F8C8D", fontWeight: 600 }}>Saldo fim</th>
+                  <th style={{ padding: "6px 8px", textAlign: "left", color: "var(--bc-muted)", fontWeight: 600 }}>Código</th>
+                  <th style={{ padding: "6px 8px", textAlign: "left", color: "var(--bc-muted)", fontWeight: 600 }}>Departamento</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right", color: "var(--bc-muted)", fontWeight: 600 }}>Resultado</th>
+                  <th style={{ padding: "6px 8px", textAlign: "right", color: "var(--bc-muted)", fontWeight: 600 }}>Saldo fim</th>
                 </tr>
               </thead>
               <tbody>
@@ -1828,10 +1921,10 @@ function FundoTab({ data, fundo, mesSel }: { data: MesBalanco | undefined; fundo
                   const saldoFim = d.v[7] ?? null
                   return (
                     <tr key={d.c} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)" }}>
-                      <td style={{ padding: "5px 8px", color: "#7F8C8D" }}>{d.c}</td>
-                      <td style={{ padding: "5px 8px", color: "#E6ECF7" }}>{d.n}</td>
+                      <td style={{ padding: "5px 8px", color: "var(--bc-muted)" }}>{d.c}</td>
+                      <td style={{ padding: "5px 8px", color: "var(--bc-text2)" }}>{d.n}</td>
                       <td style={{ padding: "5px 8px", textAlign: "right", color: liq != null && liq >= 0 ? "#2ECC71" : "#E74C3C" }}>{mi(liq)}</td>
-                      <td style={{ padding: "5px 8px", textAlign: "right", color: "#E6ECF7" }}>{mi(saldoFim)}</td>
+                      <td style={{ padding: "5px 8px", textAlign: "right", color: "var(--bc-text2)" }}>{mi(saldoFim)}</td>
                     </tr>
                   )
                 })}
@@ -1868,27 +1961,27 @@ function ComparativoTab({ allMeses, keys, mesA, setMesA, mesB, setMesB }: {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-xs" style={{ color: "#7F8C8D" }}>Mês A:</span>
+          <span className="text-xs" style={{ color: "var(--bc-muted)" }}>Mês A:</span>
           <MesAnoSel keys={keys} value={mesA} onChange={setMesA} />
         </div>
-        <ArrowLeftRight className="w-4 h-4" style={{ color: "#7F8C8D" }} />
+        <ArrowLeftRight className="w-4 h-4" style={{ color: "var(--bc-muted)" }} />
         <div className="flex items-center gap-2">
-          <span className="text-xs" style={{ color: "#7F8C8D" }}>Mês B:</span>
+          <span className="text-xs" style={{ color: "var(--bc-muted)" }}>Mês B:</span>
           <MesAnoSel keys={keys} value={mesB} onChange={setMesB} />
         </div>
       </div>
 
-      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
-                  <th className="text-left px-3 py-2.5 font-medium" style={{ color: "#7F8C8D" }}>Item</th>
+                  <th className="text-left px-3 py-2.5 font-medium" style={{ color: "var(--bc-muted)" }}>Item</th>
                   <th className="text-right px-3 py-2.5 font-medium" style={{ color: "#1B98E0" }}>{mesLabel(mesA)}</th>
                   <th className="text-right px-3 py-2.5 font-medium" style={{ color: "#2ECC71" }}>{mesLabel(mesB)}</th>
-                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "#7F8C8D" }}>Diferença</th>
-                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "#7F8C8D" }}>Var%</th>
+                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "var(--bc-muted)" }}>Diferença</th>
+                  <th className="text-right px-3 py-2.5 font-medium" style={{ color: "var(--bc-muted)" }}>Var%</th>
                 </tr>
               </thead>
               <tbody>
@@ -1899,13 +1992,13 @@ function ComparativoTab({ allMeses, keys, mesA, setMesA, mesB, setMesB }: {
                   return (
                     <tr key={k} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
                       <td className={`px-3 py-1.5 ${indent ? "pl-6" : ""}`}
-                        style={{ color: bold ? "#E8F4F8" : "#AAB7B8", fontWeight: bold ? 600 : 400 }}>
+                        style={{ color: bold ? "var(--bc-text)" : "var(--bc-muted)", fontWeight: bold ? 600 : 400 }}>
                         {nome}
                       </td>
-                      <td className="px-3 py-1.5 text-right font-mono" style={{ color: isRes ? (rA && rA.tot >= 0 ? "#2ECC71" : "#E74C3C") : "#E8F4F8" }}>
+                      <td className="px-3 py-1.5 text-right font-mono" style={{ color: isRes ? (rA && rA.tot >= 0 ? "#2ECC71" : "#E74C3C") : "var(--bc-text)" }}>
                         {rA ? brl(rA.tot) : "—"}
                       </td>
-                      <td className="px-3 py-1.5 text-right font-mono" style={{ color: isRes ? (rB && rB.tot >= 0 ? "#2ECC71" : "#E74C3C") : "#E8F4F8" }}>
+                      <td className="px-3 py-1.5 text-right font-mono" style={{ color: isRes ? (rB && rB.tot >= 0 ? "#2ECC71" : "#E74C3C") : "var(--bc-text)" }}>
                         {rB ? brl(rB.tot) : "—"}
                       </td>
                       <td className="px-3 py-1.5 text-right font-mono" style={{ color: diff != null && diff >= 0 ? "#2ECC71" : "#E74C3C" }}>
@@ -1929,7 +2022,7 @@ function ComparativoTab({ allMeses, keys, mesA, setMesA, mesB, setMesB }: {
 // ── Responsáveis ──────────────────────────────────────────────────────────────
 
 function ResponsaveisTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string }) {
-  if (!data) return <p className="text-sm" style={{ color: "#7F8C8D" }}>Dados não disponíveis.</p>
+  if (!data) return <p className="text-sm" style={{ color: "var(--bc-muted)" }}>Dados não disponíveis.</p>
   const deptos = data.deptos.filter(d => d.f === "10")
 
   // agrupar por responsável
@@ -1951,15 +2044,15 @@ function ResponsaveisTab({ data, mesSel }: { data: MesBalanco | undefined; mesSe
 
   return (
     <div className="space-y-3">
-      <p className="text-xs" style={{ color: "#7F8C8D" }}>Fundo Operacional (10) — {mesLabelFull(mesSel)}</p>
-      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <p className="text-xs" style={{ color: "var(--bc-muted)" }}>Fundo Operacional (10) — {mesLabelFull(mesSel)}</p>
+      <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-xs" style={{ minWidth: 740 }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
                   {["Responsável","Deptos","Receitas","Despesas","Superávit/(déficit)","Patrimônio atual","Em déficit","PL negativo"].map(h => (
-                    <th key={h} className={`px-3 py-2.5 font-medium ${h === "Responsável" ? "text-left" : "text-right"}`} style={{ color: "#7F8C8D" }}>{h}</th>
+                    <th key={h} className={`px-3 py-2.5 font-medium ${h === "Responsável" ? "text-left" : "text-right"}`} style={{ color: "var(--bc-muted)" }}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -1967,13 +2060,13 @@ function ResponsaveisTab({ data, mesSel }: { data: MesBalanco | undefined; mesSe
                 {rows.map(r => (
                   <tr key={r.resp} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
                     <td className="px-3 py-2 font-semibold" style={{ color: "#1B98E0" }}>{r.resp}</td>
-                    <td className="px-3 py-2 text-right" style={{ color: "#7F8C8D" }}>{r.n}</td>
+                    <td className="px-3 py-2 text-right" style={{ color: "var(--bc-muted)" }}>{r.n}</td>
                     <td className="px-3 py-2 text-right font-mono" style={{ color: "#2ECC71" }}>{brl(r.rec)}</td>
                     <td className="px-3 py-2 text-right font-mono" style={{ color: "#E74C3C" }}>{brl(r.desp)}</td>
                     <td className="px-3 py-2 text-right font-mono font-semibold" style={{ color: r.saldoMes >= 0 ? "#2ECC71" : "#E74C3C" }}>{brl(r.saldoMes)}</td>
-                    <td className="px-3 py-2 text-right font-mono" style={{ color: r.saldoFim >= 0 ? "#E6ECF7" : "#E74C3C" }}>{brl(r.saldoFim)}</td>
-                    <td className="px-3 py-2 text-right" style={{ color: r.def > 0 ? "#E74C3C" : "#7F8C8D" }}>{r.def}</td>
-                    <td className="px-3 py-2 text-right" style={{ color: r.negPL > 0 ? "#F39C12" : "#7F8C8D" }}>{r.negPL}</td>
+                    <td className="px-3 py-2 text-right font-mono" style={{ color: r.saldoFim >= 0 ? "var(--bc-text2)" : "#E74C3C" }}>{brl(r.saldoFim)}</td>
+                    <td className="px-3 py-2 text-right" style={{ color: r.def > 0 ? "#E74C3C" : "var(--bc-muted)" }}>{r.def}</td>
+                    <td className="px-3 py-2 text-right" style={{ color: r.negPL > 0 ? "#F39C12" : "var(--bc-muted)" }}>{r.negPL}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1990,17 +2083,17 @@ function ResponsaveisTab({ data, mesSel }: { data: MesBalanco | undefined; mesSe
 function ConferenciaTab({ allMeses, keys }: { allMeses: Record<string, MesBalanco>; keys: string[] }) {
   return (
     <div className="space-y-3">
-      <p className="text-xs" style={{ color: "#7F8C8D" }}>
+      <p className="text-xs" style={{ color: "var(--bc-muted)" }}>
         Qualidade dos dados por mês. Conferências automáticas em cada importação: ativo = passivo + PL; receitas por grupo = total; soma dos departamentos = total de cada fundo.
       </p>
-      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-xs" style={{ minWidth: 700 }}>
               <thead>
                 <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
                   {["Mês","Formato","Arquivo","Situação","Departamentos","Avisos"].map(h => (
-                    <th key={h} className={`px-3 py-2.5 font-medium ${h === "Mês" || h === "Departamentos" ? "text-center" : "text-left"}`} style={{ color: "#7F8C8D" }}>{h}</th>
+                    <th key={h} className={`px-3 py-2.5 font-medium ${h === "Mês" || h === "Departamentos" ? "text-center" : "text-left"}`} style={{ color: "var(--bc-muted)" }}>{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -2016,18 +2109,18 @@ function ConferenciaTab({ allMeses, keys }: { allMeses: Record<string, MesBalanc
                   const avisos = d.avisos ?? []
                   return (
                     <tr key={k} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-                      <td className="px-3 py-2 text-center font-semibold" style={{ color: "#E8F4F8" }}>{label}</td>
-                      <td className="px-3 py-2" style={{ color: "#7F8C8D" }}>
+                      <td className="px-3 py-2 text-center font-semibold" style={{ color: "var(--bc-text)" }}>{label}</td>
+                      <td className="px-3 py-2" style={{ color: "var(--bc-muted)" }}>
                         {fmt === "RAD" ? "RAD (novo)" : fmt === "PDF" ? "PDF" : fmt === "AASI BAL" ? "AASI BAL" : fmt}
                       </td>
-                      <td className="px-3 py-2 max-w-[180px] truncate" style={{ color: "#7F8C8D", fontSize: 10 }}>{arq}</td>
+                      <td className="px-3 py-2 max-w-[180px] truncate" style={{ color: "var(--bc-muted)", fontSize: 10 }}>{arq}</td>
                       <td className="px-3 py-2">
                         <span className="rounded-full px-2 py-0.5 text-xs font-semibold"
                           style={{ background: prelim ? "rgba(243,156,18,0.15)" : "rgba(46,204,113,0.12)", color: prelim ? "#F39C12" : "#2ECC71" }}>
                           {prelim ? "Preliminar" : "Encerrado"}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-center" style={{ color: "#7F8C8D" }}>{d.deptos.length}</td>
+                      <td className="px-3 py-2 text-center" style={{ color: "var(--bc-muted)" }}>{d.deptos.length}</td>
                       <td className="px-3 py-2" style={{ color: avisos.length ? "#F39C12" : "#2ECC71" }}>
                         {avisos.length ? avisos.join(" · ") : "conferido ✓"}
                       </td>
@@ -2051,7 +2144,7 @@ function ImportarTab({ importFile, setImportFile, importStatus, onImport }: {
 }) {
   return (
     <div className="max-w-xl space-y-5">
-      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
         <CardHeader className="pt-4 pb-2 px-4">
           <CardTitle className="text-sm font-semibold text-white flex items-center gap-2">
             <Upload className="w-4 h-4" style={{ color: "#1B98E0" }} />
@@ -2059,12 +2152,12 @@ function ImportarTab({ importFile, setImportFile, importStatus, onImport }: {
           </CardTitle>
         </CardHeader>
         <CardContent className="px-4 pb-4 space-y-3">
-          <p className="text-xs" style={{ color: "#7F8C8D" }}>
-            Aceita os formatos <strong style={{ color: "#E8F4F8" }}>AASI BAL</strong> e <strong style={{ color: "#E8F4F8" }}>RAD por Fundos</strong> para a entidade 3311.
+          <p className="text-xs" style={{ color: "var(--bc-muted)" }}>
+            Aceita os formatos <strong style={{ color: "var(--bc-text)" }}>AASI BAL</strong> e <strong style={{ color: "var(--bc-text)" }}>RAD por Fundos</strong> para a entidade 3311.
           </p>
           <div
             className="rounded-lg border-2 border-dashed p-6 text-center cursor-pointer transition-colors"
-            style={{ borderColor: importFile ? "#2ECC71" : "rgba(255,255,255,0.15)" }}
+            style={{ borderColor: importFile ? "#2ECC71" : "var(--bc-border2)" }}
             onClick={() => document.getElementById("bal-file-input")?.click()}
           >
             <input
@@ -2075,7 +2168,7 @@ function ImportarTab({ importFile, setImportFile, importStatus, onImport }: {
             {importFile ? (
               <p className="text-sm font-medium" style={{ color: "#2ECC71" }}>{importFile.name}</p>
             ) : (
-              <p className="text-sm" style={{ color: "#7F8C8D" }}>Clique para selecionar um arquivo .xlsx</p>
+              <p className="text-sm" style={{ color: "var(--bc-muted)" }}>Clique para selecionar um arquivo .xlsx</p>
             )}
           </div>
           {importFile && (
@@ -2097,7 +2190,7 @@ function ImportarTab({ importFile, setImportFile, importStatus, onImport }: {
         </CardContent>
       </Card>
 
-      <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+      <Card style={{ background: "var(--bc-bg)", border: "1px solid rgba(255,255,255,0.08)" }}>
         <CardHeader className="pt-4 pb-2 px-4">
           <CardTitle className="text-sm font-semibold text-white flex items-center gap-2">
             <Info className="w-4 h-4" style={{ color: "#F39C12" }} />
@@ -2105,7 +2198,7 @@ function ImportarTab({ importFile, setImportFile, importStatus, onImport }: {
           </CardTitle>
         </CardHeader>
         <CardContent className="px-4 pb-4 space-y-2">
-          <ol className="text-xs space-y-1.5 list-decimal list-inside" style={{ color: "#AAB7B8" }}>
+          <ol className="text-xs space-y-1.5 list-decimal list-inside" style={{ color: "var(--bc-muted)" }}>
             <li>Coloque o arquivo Excel na pasta <code style={{ color:"#1B98E0" }}>Balanços/Balanços AAAA/MM-AAAA/</code></li>
             <li>Execute <code style={{ color:"#1B98E0" }}>python3 sistema/ferramentas/importar.py</code></li>
             <li>Envie o JSON gerado em <code style={{ color:"#1B98E0" }}>sistema/dados/meses/AAAA-MM.json</code> para o Jefferson</li>
