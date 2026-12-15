@@ -244,7 +244,7 @@ function getPeriodData(codigo: string, selectedMeses: string[]): { orcado: numbe
 
 export default function OrcamentoPage() {
   const [ano, setAno] = useState("2026")
-  const [selectedMeses, setSelectedMeses] = useState<string[]>(["Maio"])
+  const [selectedMeses, setSelectedMeses] = useState<string[]>(["Novembro"])
   const [busca, setBusca] = useState("")
   const [selectedDeptos, setSelectedDeptos] = useState<string[]>([])
   const [selectedResps, setSelectedResps] = useState<string[]>([])

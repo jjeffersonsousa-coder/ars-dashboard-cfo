@@ -1416,38 +1416,64 @@ function OrcRealTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: st
 
       {deptSel ? (
         /* Vista de departamento individual */
-        <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
-          <CardHeader className="pb-2 pt-4 px-4">
-            <CardTitle className="text-sm font-semibold text-white">{deptSel.n}</CardTitle>
-          </CardHeader>
-          <CardContent className="px-4 pb-4">
-            <table className="w-full text-xs">
-              <thead>
-                <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
-                  <th style={{ ...thStyle, textAlign: "left" }}>Item</th>
-                  <th style={{ ...thStyle, textAlign: "right" }}>Valor</th>
-                </tr>
-              </thead>
-              <tbody>
+        <div style={{ maxWidth: 640 }}>
+          <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>
+            <CardHeader className="pb-2 pt-4 px-4">
+              <CardTitle className="text-sm font-semibold text-white">{deptSel.n}</CardTitle>
+              <p className="text-xs" style={{ color: "#7F8C8D" }}>Fundo {deptSel.f} · {mesLabelFull(mesSel)}</p>
+            </CardHeader>
+            <CardContent className="px-4 pb-4">
+              {/* KPIs rápidos */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginBottom: 16 }}>
                 {[
-                  { label: "Receitas", v: deptSel.v[0] },
-                  { label: "Despesas FI", v: deptSel.v[1] },
-                  { label: "Resultado", v: deptSel.v[2] },
-                  { label: "Orçado", v: deptSel.v[3] },
-                  { label: "FI", v: deptSel.v[4] },
-                  { label: "Saldo do mês", v: deptSel.v[5] },
-                  { label: "Saldo inicial", v: deptSel.v[6] },
-                  { label: "Saldo final", v: deptSel.v[7] },
-                ].map(({ label, v }, i) => (
-                  <tr key={label} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)" }}>
-                    <td style={tdStyle(label === "Resultado", false)}>{label}</td>
-                    <td style={numStyle(v ?? null, label === "Resultado")}>{v != null ? brl(v) : "—"}</td>
-                  </tr>
+                  { label: "Receitas", v: deptSel.v[0], color: "#2ECC71" },
+                  { label: "Despesas FI", v: deptSel.v[1], color: "#E74C3C" },
+                  { label: "Resultado", v: deptSel.v[2], color: (deptSel.v[2] ?? 0) >= 0 ? "#2ECC71" : "#E74C3C" },
+                ].map(({ label, v, color }) => (
+                  <div key={label} style={{ background: "rgba(255,255,255,0.05)", borderRadius: 8, padding: "10px 12px" }}>
+                    <p style={{ fontSize: 10, color: "#7F8C8D", marginBottom: 4 }}>{label}</p>
+                    <p style={{ fontSize: 14, fontWeight: 700, color, whiteSpace: "nowrap" }}>{v != null ? brl(v) : "—"}</p>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </CardContent>
-        </Card>
+              </div>
+              {/* Tabela detalhada */}
+              <table className="w-full text-xs">
+                <thead>
+                  <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
+                    <th style={{ ...thStyle, textAlign: "left" }}>Item</th>
+                    <th style={{ ...thStyle, textAlign: "right" }}>Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    { label: "Orçado", v: deptSel.v[3] },
+                    { label: "FI", v: deptSel.v[4] },
+                    { label: "Saldo do mês", v: deptSel.v[5] },
+                    { label: "Saldo inicial", v: deptSel.v[6] },
+                    { label: "Saldo final", v: deptSel.v[7] },
+                  ].map(({ label, v }, i) => (
+                    <tr key={label} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.02)" }}>
+                      <td style={tdStyle(false, false)}>{label}</td>
+                      <td style={numStyle(v ?? null, false)}>{v != null ? brl(v) : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {/* % execução */}
+              {deptSel.v[3] != null && deptSel.v[2] != null && deptSel.v[3] !== 0 && (
+                <div style={{ marginTop: 14 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "#7F8C8D", marginBottom: 4 }}>
+                    <span>Execução orçamentária</span>
+                    <span style={{ fontWeight: 600, color: "#E8F4F8" }}>{((deptSel.v[2]! / deptSel.v[3]!) * 100).toFixed(1)}%</span>
+                  </div>
+                  <div style={{ height: 6, borderRadius: 999, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}>
+                    <div style={{ height: "100%", borderRadius: 999, background: "#1B98E0", width: `${Math.min(Math.abs((deptSel.v[2]! / deptSel.v[3]!) * 100), 100).toFixed(1)}%` }} />
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       ) : (
         /* Vista consolidada (DRE completo) */
         <Card style={{ background: "#13293D", border: "1px solid rgba(255,255,255,0.08)" }}>

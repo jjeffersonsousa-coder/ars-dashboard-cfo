@@ -9,10 +9,20 @@ import {
   BookOpen,
   TrendingUp,
   AlertTriangle,
+  BarChart2,
 } from "lucide-react"
 import Link from "next/link"
 
 const modules = [
+  {
+    href: "/balanco",
+    icon: BarChart2,
+    title: "Balanço",
+    description: "Índices financeiros e DRE mensal",
+    color: "bg-sky-500",
+    badge: "Nov/2026",
+    badgeVariant: "secondary" as const,
+  },
   {
     href: "/orcamento",
     icon: DollarSign,
