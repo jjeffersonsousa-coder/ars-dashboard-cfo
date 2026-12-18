@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useMemo, useCallback } from "react"
+import { useState, useMemo, useCallback, useEffect } from "react"
+import { createPortal } from "react-dom"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -8,7 +9,7 @@ import { Badge } from "@/components/ui/badge"
 import {
   TrendingUp, TrendingDown, Minus, Upload, ChevronDown, ChevronUp,
   Search, AlertCircle, CheckCircle2, Info, BarChart3, Building2,
-  ArrowLeftRight, FileUp, RefreshCw, Users, ClipboardList, Sun, Moon, Menu, X,
+  ArrowLeftRight, FileUp, RefreshCw, Users, ClipboardList, Sun, Moon, Menu, X, Printer, FileSpreadsheet,
 } from "lucide-react"
 
 // ── Tema ─────────────────────────────────────────────────────────────────────
@@ -404,6 +405,8 @@ function BalancoMobileNav({ tab, setTab, data }: { tab: Tab; setTab: (t: Tab) =>
 export default function BalancoPage() {
   const [tab, setTab] = useState<Tab>("visao")
   const [theme, setTheme] = useState<"dark"|"light">("dark")
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   const [entidade, setEntidade] = useState("3311")
   const entDef = ENTIDADES.find(e => e.id === entidade) ?? ENTIDADES[0]
   const [mesSel, setMesSel] = useState<string>(entDef.ultimo)
@@ -431,7 +434,7 @@ export default function BalancoPage() {
     return data.deptos
       .filter(d => {
         if (d.f !== deptFundo) return false
-        const resp = RESPONSAVEIS_BALANCO[`${d.f}:${d.c}`] ?? ""
+        const resp = RESPONSAVEIS_BALANCO[`${d.f}:${d.c}`] ?? "A definir"
         if (deptResp && resp !== deptResp) return false
         if (!deptQ) return true
         const q = deptQ.toLowerCase()
@@ -460,6 +463,10 @@ export default function BalancoPage() {
   return (
     <div data-bc-theme={theme} style={{ background: "var(--bc-page)", minHeight: "100vh", margin: "-1rem", padding: "1rem" }}>
       <style>{THEME_CSS}</style>
+      {mounted && data && createPortal(
+        <RelatorioPrint data={data} entNome={entDef.nome} entId={entidade} mesSel={mesSel} keys={keys} allMeses={allMeses} />,
+        document.body
+      )}
       {/* Header fixo */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
@@ -482,6 +489,15 @@ export default function BalancoPage() {
             {ENTIDADES.map(e => <option key={e.id} value={e.id}>{e.id} – {e.nome.split('–')[1]?.trim()}</option>)}
           </select>
           <MesAnoSel keys={keys} value={mesSel} onChange={setMesSel} />
+          {/* Exportar relatório */}
+          <button onClick={() => window.print()} title="Exportar PDF (2 páginas A4)"
+            style={{ display: "flex", alignItems: "center", gap: 6, height: 34, padding: "0 10px", borderRadius: 8, border: "1px solid var(--bc-border2)", background: "var(--bc-bg2)", color: "var(--bc-text)", cursor: "pointer", fontSize: 12 }}>
+            <Printer style={{ width: 15, height: 15 }} /> PDF
+          </button>
+          <button onClick={() => data && exportarExcel(data, entidade, mesSel)} title="Exportar Excel"
+            style={{ display: "flex", alignItems: "center", gap: 6, height: 34, padding: "0 10px", borderRadius: 8, border: "1px solid var(--bc-border2)", background: "var(--bc-bg2)", color: "var(--bc-text)", cursor: "pointer", fontSize: 12 }}>
+            <FileSpreadsheet style={{ width: 15, height: 15 }} /> Excel
+          </button>
           {/* Toggle de tema */}
           <button
             onClick={() => setTheme(t => t === "dark" ? "light" : "dark")}
@@ -554,7 +570,7 @@ export default function BalancoPage() {
             />
           )}
           {tab === "responsaveis" && (
-            <ResponsaveisTab data={data} mesSel={mesSel} />
+            <ResponsaveisTab data={data} mesSel={mesSel} onOpen={r => { setDeptFundo("10"); setDeptQ(""); setDeptResp(r); setTab("departamentos") }} />
           )}
           {tab === "conferencia" && (
             <ConferenciaTab allMeses={allMeses} keys={keys} />
@@ -1367,7 +1383,9 @@ function DepartamentosTab({ deptos, allDeptos, deptQ, setDeptQ, deptFundo, setDe
       const r = RESPONSAVEIS_BALANCO[`${d.f}:${d.c}`]
       if (r && r !== "A definir" && r !== "—") set.add(r)
     })
-    return Array.from(set).sort()
+    const lista = Array.from(set).sort()
+    if (allDeptos.some(d => d.f === deptFundo && !RESPONSAVEIS_BALANCO[`${d.f}:${d.c}`])) lista.push("A definir")
+    return lista
   }, [allDeptos, deptFundo])
 
   const sorted = useMemo(() => {
@@ -2021,7 +2039,7 @@ function ComparativoTab({ allMeses, keys, mesA, setMesA, mesB, setMesB }: {
 
 // ── Responsáveis ──────────────────────────────────────────────────────────────
 
-function ResponsaveisTab({ data, mesSel }: { data: MesBalanco | undefined; mesSel: string }) {
+function ResponsaveisTab({ data, mesSel, onOpen }: { data: MesBalanco | undefined; mesSel: string; onOpen: (resp: string) => void }) {
   if (!data) return <p className="text-sm" style={{ color: "var(--bc-muted)" }}>Dados não disponíveis.</p>
   const deptos = data.deptos.filter(d => d.f === "10")
 
@@ -2058,8 +2076,8 @@ function ResponsaveisTab({ data, mesSel }: { data: MesBalanco | undefined; mesSe
               </thead>
               <tbody>
                 {rows.map(r => (
-                  <tr key={r.resp} style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
-                    <td className="px-3 py-2 font-semibold" style={{ color: "#1B98E0" }}>{r.resp}</td>
+                  <tr key={r.resp} onClick={() => onOpen(r.resp)} title="Ver departamentos" className="cursor-pointer hover:brightness-125" style={{ borderBottom: "1px solid rgba(255,255,255,0.04)" }}>
+                    <td className="px-3 py-2 font-semibold" style={{ color: "#1B98E0" }}>{r.resp} ›</td>
                     <td className="px-3 py-2 text-right" style={{ color: "var(--bc-muted)" }}>{r.n}</td>
                     <td className="px-3 py-2 text-right font-mono" style={{ color: "#2ECC71" }}>{brl(r.rec)}</td>
                     <td className="px-3 py-2 text-right font-mono" style={{ color: "#E74C3C" }}>{brl(r.desp)}</td>
@@ -2211,3 +2229,282 @@ function ImportarTab({ importFile, setImportFile, importStatus, onImport }: {
 }
 
 
+
+// ── Relatório (PDF por impressão A4 + Excel) ──────────────────────────────────
+
+const REL_CSS = `
+#relatorio-print{display:none}
+@media print{
+  @page{size:A4;margin:9mm}
+  body > *:not(#relatorio-print){display:none !important}
+  #relatorio-print{display:block !important;color:#14264A;background:#fff;font-family:Arial,Helvetica,sans-serif}
+  #relatorio-print *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rel-page{page-break-after:always;break-after:page;height:277mm;overflow:hidden;display:flex;flex-direction:column;gap:7px}
+  .rel-page:last-child{page-break-after:auto;break-after:auto}
+}`
+
+const RL = { navy: "#14264A", mut: "#5A6A7A", ok: "#2E7D32", bad: "#C62828", warn: "#B26A00", bd: "#D9D4C7", bg: "#F5F2EC" }
+const miF = (v: number | null | undefined) => v == null ? "—" : (v / 1e6).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " mi"
+
+const REL_LINHAS: { k: string; kind: "r" | "d" }[] = [
+  { k: "RECEITAS", kind: "r" }, { k: "DIZIMOS", kind: "r" }, { k: "A312", kind: "r" }, { k: "A318A", kind: "r" },
+  { k: "DESPESAS", kind: "d" }, { k: "A411", kind: "d" }, { k: "A412", kind: "d" }, { k: "A414", kind: "d" }, { k: "A419", kind: "d" },
+  { k: "RES_EX", kind: "r" },
+]
+
+function relStatus(kind: "r" | "d", tot: number, orc: number) {
+  if (kind === "d") return tot > orc ? { t: "Acima do orçado", c: RL.bad } : { t: "Dentro do orçado", c: RL.ok }
+  return tot < orc ? { t: "Abaixo do orçado", c: RL.warn } : { t: "Meta atingida", c: RL.ok }
+}
+
+function relLinhas(data: MesBalanco, src: "dre_mes" | "dre_acum") {
+  return REL_LINHAS.flatMap(({ k, kind }) => {
+    const it = data[src][k]
+    if (!it) return []
+    const varp = it.orc ? ((it.tot - it.orc) / Math.abs(it.orc)) * 100 : null
+    return [{ k, kind, nome: it.nome ?? k, tot: it.tot, orc: it.orc, varp, st: relStatus(kind, it.tot, it.orc) }]
+  })
+}
+
+function RelSpark({ s, m, thr, color }: { s: (number | null)[]; m: number; thr?: number; color: string }) {
+  const v = s.slice(0, m + 1).map(x => x ?? NaN)
+  const ok = v.filter(x => !isNaN(x))
+  if (ok.length < 2) return <svg width="100%" height={34} />
+  const all = thr != null ? [...ok, thr] : ok
+  const mn = Math.min(...all), mx = Math.max(...all), rg = mx - mn || 1
+  const X = (i: number) => 4 + (i / (v.length - 1)) * 142
+  const Y = (x: number) => 30 - ((x - mn) / rg) * 26
+  const d = v.map((x, i) => isNaN(x) ? "" : `${i && !isNaN(v[i - 1]) ? "L" : "M"}${X(i).toFixed(1)} ${Y(x).toFixed(1)}`).join(" ")
+  return (
+    <svg viewBox="0 0 150 34" width="100%" height={34}>
+      {thr != null && <line x1={0} x2={150} y1={Y(thr)} y2={Y(thr)} stroke={RL.mut} strokeDasharray="3 3" strokeWidth={0.8} />}
+      <path d={d} fill="none" stroke={color} strokeWidth={1.8} />
+    </svg>
+  )
+}
+
+function RelatorioPrint({ data, entNome, entId, mesSel, keys, allMeses }: {
+  data: MesBalanco; entNome: string; entId: string; mesSel: string
+  keys: string[]; allMeses: Record<string, MesBalanco>
+}) {
+  const m = data.m - 1
+  const afe = data.afe
+  const kp = computeKpis(data)
+  const serie = keys.filter(k => allMeses[k].ano === data.ano && allMeses[k].m <= data.m)
+    .map(k => ({ m: allMeses[k].m, r: allMeses[k].dre_mes.RECEITAS?.tot ?? 0, d: allMeses[k].dre_mes.DESPESAS?.tot ?? 0 }))
+  const maxS = Math.max(1, ...serie.flatMap(s => [s.r, s.d]))
+  const acum = relLinhas(data, "dre_acum")
+  const mes = relLinhas(data, "dre_mes")
+  const bp = data.bp
+  const ativo = (bp.AC?.tot ?? 0) + (bp.ANC?.tot ?? 0)
+  const pas = (bp.PC?.tot ?? 0) + (bp.PNC?.tot ?? 0)
+  const pl = bp.PL?.tot ?? 0
+
+  const avaliados = IND_DEFS.filter(d => afe[d.key]?.[m] != null)
+  const dentro = avaliados.filter(d => semaforo(afe[d.key]![m]!, d) === "verde")
+  const fora = avaliados.filter(d => semaforo(afe[d.key]![m]!, d) === "vermelho")
+  const frac = avaliados.length ? dentro.length / avaliados.length : 0
+  const C = 2 * Math.PI * 38
+  const cats: [string, string][] = [["fin", "Financeiros"], ["rec", "Receitas"], ["desp", "Despesas"], ["res", "Resultado"], ["cre", "Crescimento"]]
+  const piora = avaliados.map(d => {
+    const s = afe[d.key]; const first = s.find(x => x != null) ?? null; const cur = s[m]
+    return { d, delta: first != null && cur != null ? (cur - first) * (d.goodWhenUp ? 1 : -1) : 0, first, cur }
+  }).sort((a, b) => a.delta - b.delta).slice(0, 4)
+  const destaque = IND_DEFS.filter(d => ["co_pct", "liq_corr", "sust"].includes(d.key))
+
+  const rAc = acum.find(x => x.k === "RECEITAS"), dAc = acum.find(x => x.k === "DESPESAS"), xAc = acum.find(x => x.k === "RES_EX")
+  const acimas = acum.filter(x => x.kind === "d" && x.k !== "DESPESAS" && x.st.t.startsWith("Acima")).map(x => x.nome)
+  const leitura = [
+    dAc && `No acumulado do ano, as despesas somam ${miF(dAc.tot)} contra ${miF(dAc.orc)} orçados (${pp(dAc.varp ?? 0, 1)}), ${dAc.st.t.toLowerCase()}.`,
+    rAc && `As receitas somam ${miF(rAc.tot)} contra ${miF(rAc.orc)} orçados (${pp(rAc.varp ?? 0, 1)}), ${rAc.st.t.toLowerCase()}.`,
+    acimas.length ? `Linhas de despesa acima do orçado: ${acimas.join(", ")}.` : "Nenhuma linha de despesa está acima do orçado.",
+    xAc && `Resultado do exercício acumulado: ${miF(xAc.tot)} (orçado ${miF(xAc.orc)}).`,
+  ].filter(Boolean) as string[]
+
+  const box: React.CSSProperties = { border: `1px solid ${RL.bd}`, borderRadius: 6, padding: "6px 8px" }
+  const h4: React.CSSProperties = { fontSize: 10.5, fontWeight: 700, margin: "0 0 4px", color: RL.navy }
+  const hdr = (t: string) => (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", borderBottom: `2px solid ${RL.navy}`, paddingBottom: 4 }}>
+      <b style={{ fontSize: 15 }}>{t}</b>
+      <span style={{ fontSize: 9.5, color: RL.mut }}>{entNome} · Entidade {entId} · {mesLabelFull(mesSel)}</span>
+    </div>
+  )
+
+  return (
+    <div id="relatorio-print">
+      <style>{REL_CSS}</style>
+
+      <div className="rel-page">
+        {hdr("Balanço e DRE")}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 6 }}>
+          {([["Receitas do mês", kp.recOp, RL.ok], ["Despesas do mês", kp.despOp, RL.bad], ["Resultado do mês", kp.resultado, (kp.resultado ?? 0) >= 0 ? RL.ok : RL.bad], ["Capital operativo", kp.capOp, RL.navy]] as [string, number | null, string][]).map(([l, v, c]) => (
+            <div key={l} style={{ background: RL.bg, borderRadius: 6, padding: "6px 8px" }}>
+              <div style={{ fontSize: 9, color: RL.mut }}>{l}</div>
+              <div style={{ fontSize: 15, fontWeight: 700, color: c }}>{miF(v)}</div>
+            </div>
+          ))}
+        </div>
+
+        <div style={box}>
+          <p style={h4}>Receitas x despesas por mês (R$ mi) <span style={{ fontWeight: 400, color: RL.mut }}>— verde: receitas · vermelho: despesas</span></p>
+          <svg viewBox="0 0 560 100" width="100%" height={100}>
+            {serie.map((s, i) => {
+              const w = 560 / serie.length, x = i * w + 4, h1 = (s.r / maxS) * 74, h2 = (s.d / maxS) * 74
+              return <g key={i}>
+                <rect x={x} y={84 - h1} width={w / 2 - 4} height={h1} fill={RL.ok} rx={1.5} />
+                <rect x={x + w / 2 - 3} y={84 - h2} width={w / 2 - 4} height={h2} fill={RL.bad} rx={1.5} />
+                <text x={x + w / 2 - 3} y={96} fontSize={8} textAnchor="middle" fill={RL.mut}>{mesLabel(`${data.ano}-${String(s.m).padStart(2, "0")}`)}</text>
+              </g>
+            })}
+          </svg>
+        </div>
+
+        <div style={box}>
+          <p style={h4}>DRE x orçamento — acumulado Jan a {mesLabel(mesSel)}</p>
+          {acum.map(x => {
+            const mx = Math.max(Math.abs(x.tot), Math.abs(x.orc)) || 1
+            return (
+              <div key={x.k} style={{ display: "grid", gridTemplateColumns: "118px 1fr 96px", gap: 8, alignItems: "center", padding: "2.5px 0", borderBottom: `0.5px solid ${RL.bd}` }}>
+                <span style={{ fontSize: 9.5 }}>{x.nome}</span>
+                <div>
+                  <div style={{ height: 6, width: `${(Math.abs(x.tot) / mx) * 100}%`, background: x.st.c, borderRadius: 2 }} />
+                  <div style={{ height: 6, width: `${(Math.abs(x.orc) / mx) * 100}%`, background: "#C9C4B7", borderRadius: 2, marginTop: 1.5 }} />
+                  <div style={{ fontSize: 8, color: RL.mut, display: "flex", justifyContent: "space-between" }}><span>Real {miF(x.tot)}</span><span>Orç. {miF(x.orc)}</span></div>
+                </div>
+                <div style={{ fontSize: 8.5, fontWeight: 700, color: x.st.c, textAlign: "right" }}>{x.st.t}<br />{x.varp != null ? pp(x.varp, 1) : "—"}</div>
+              </div>
+            )
+          })}
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1.25fr 1fr", gap: 8 }}>
+          <div style={box}>
+            <p style={h4}>DRE resumida — mês de {mesLabel(mesSel)}</p>
+            <table style={{ width: "100%", fontSize: 8.5, borderCollapse: "collapse" }}>
+              <thead><tr style={{ color: RL.mut, textAlign: "right" }}><th style={{ textAlign: "left", fontWeight: 400 }}>Linha</th><th style={{ fontWeight: 400 }}>Real</th><th style={{ fontWeight: 400 }}>Orçado</th><th style={{ fontWeight: 400 }}>Var.</th></tr></thead>
+              <tbody>{mes.map(x => (
+                <tr key={x.k} style={{ borderTop: `0.5px solid ${RL.bd}`, textAlign: "right" }}>
+                  <td style={{ textAlign: "left", padding: "1.5px 0" }}>{x.nome}</td><td>{miF(x.tot)}</td><td>{miF(x.orc)}</td>
+                  <td style={{ color: x.st.c, fontWeight: 700 }}>{x.varp != null ? pp(x.varp, 0) : "—"}</td>
+                </tr>))}</tbody>
+            </table>
+          </div>
+          <div style={box}>
+            <p style={h4}>Balanço patrimonial (R$ mi)</p>
+            <svg viewBox="0 0 200 92" width="100%" height={92}>
+              {(() => {
+                const t = Math.max(ativo, pas + pl) || 1, H = 74
+                const hAC = (bp.AC?.tot ?? 0) / t * H, hANC = (bp.ANC?.tot ?? 0) / t * H
+                const hPC = (bp.PC?.tot ?? 0) / t * H, hPNC = (bp.PNC?.tot ?? 0) / t * H, hPL = pl / t * H
+                return <>
+                  <rect x={6} y={78 - hAC} width={80} height={hAC} fill="#1F5FA5" /><rect x={6} y={78 - hAC - hANC} width={80} height={hANC} fill="#6FA3D8" />
+                  <rect x={112} y={78 - hPC} width={80} height={hPC} fill={RL.bad} /><rect x={112} y={78 - hPC - hPNC} width={80} height={hPNC} fill={RL.warn} /><rect x={112} y={78 - hPC - hPNC - hPL} width={80} height={hPL} fill={RL.ok} />
+                  <text x={46} y={89} fontSize={8} textAnchor="middle" fill={RL.mut}>Ativo {miF(ativo).replace(" mi", "")}</text>
+                  <text x={152} y={89} fontSize={8} textAnchor="middle" fill={RL.mut}>Passivo + PL {miF(pas + pl).replace(" mi", "")}</text>
+                </>
+              })()}
+            </svg>
+            <div style={{ fontSize: 8, color: RL.mut, lineHeight: 1.5 }}>
+              Circulante {miF(bp.AC?.tot)} · Não circ. {miF(bp.ANC?.tot)}<br />
+              Passivo circ. {miF(bp.PC?.tot)} · Não circ. {miF(bp.PNC?.tot)}<br />Patrimônio líquido {miF(pl)}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ ...box, background: RL.bg }}>
+          <p style={h4}>Leitura do mês</p>
+          {leitura.map((t, i) => <p key={i} style={{ fontSize: 9.5, margin: "1px 0" }}>• {t}</p>)}
+        </div>
+        <div style={{ marginTop: "auto", fontSize: 8, color: RL.mut, display: "flex", justifyContent: "space-between" }}>
+          <span>Fonte: balanço importado{data.capa.preliminar ? " (preliminar)" : ""}</span><span>1 de 2</span>
+        </div>
+      </div>
+
+      <div className="rel-page">
+        {hdr("Índices financeiros")}
+        <div style={{ display: "grid", gridTemplateColumns: "125px 1fr", gap: 10, alignItems: "center" }}>
+          <svg viewBox="0 0 100 100" width={115} height={115}>
+            <circle cx={50} cy={50} r={38} fill="none" stroke={RL.bd} strokeWidth={11} />
+            <circle cx={50} cy={50} r={38} fill="none" stroke={RL.ok} strokeWidth={11} strokeDasharray={`${C * frac} ${C}`} transform="rotate(-90 50 50)" />
+            <text x={50} y={50} textAnchor="middle" fontSize={17} fontWeight={700} fill={RL.navy}>{Math.round(frac * 100)}%</text>
+            <text x={50} y={63} textAnchor="middle" fontSize={7} fill={RL.mut}>{dentro.length} de {avaliados.length} no ideal</text>
+          </svg>
+          <div style={box}>
+            <p style={h4}>Fora do ideal ({fora.length})</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+              {fora.length === 0 && <span style={{ fontSize: 9 }}>Nenhum índice fora do ideal.</span>}
+              {fora.map(d => (
+                <span key={d.key} style={{ fontSize: 8.5, background: "#FDECEA", color: RL.bad, borderRadius: 10, padding: "2px 7px" }}>
+                  {d.label}: <b>{fmtI(d, afe[d.key][m])}</b> (ideal {d.ideal})
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {cats.map(([cat, nome]) => (
+          <div key={cat}>
+            <p style={{ ...h4, marginTop: 2 }}>{nome}</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 5 }}>
+              {IND_DEFS.filter(d => d.cat === cat).map(d => {
+                const v = afe[d.key]?.[m] ?? null, sem = semaforo(v, d)
+                const c = sem === "verde" ? RL.ok : sem === "amarelo" ? RL.warn : RL.bad
+                return (
+                  <div key={d.key} style={{ border: `1px solid ${RL.bd}`, borderTop: `3px solid ${c}`, borderRadius: 5, padding: "3px 6px" }}>
+                    <div style={{ fontSize: 7.5, color: RL.mut, height: 18, lineHeight: 1.2 }}>{d.label}</div>
+                    <div style={{ fontSize: 12, fontWeight: 700 }}>{fmtI(d, v)} <span style={{ fontSize: 7, color: c }}>{v == null ? "" : sem === "verde" ? "dentro" : sem === "amarelo" ? "próximo" : "fora"}</span></div>
+                    <RelSpark s={afe[d.key] ?? []} m={m} thr={d.threshold} color={c} />
+                    <div style={{ fontSize: 7, color: RL.mut }}>Ideal {d.ideal}</div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+
+        <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", gap: 8 }}>
+          <div style={box}>
+            <p style={h4}>Evolução dos principais (linha tracejada = meta)</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
+              {destaque.map(d => (
+                <div key={d.key}><div style={{ fontSize: 8, color: RL.mut }}>{d.label}</div><RelSpark s={afe[d.key] ?? []} m={m} thr={d.threshold} color={RL.navy} /></div>
+              ))}
+            </div>
+          </div>
+          <div style={box}>
+            <p style={h4}>Pontos de atenção (pior variação desde janeiro)</p>
+            {piora.map(({ d, first, cur }) => (
+              <div key={d.key} style={{ fontSize: 8.5, display: "flex", justifyContent: "space-between", borderBottom: `0.5px solid ${RL.bd}`, padding: "1.5px 0" }}>
+                <span>{d.label}</span><b>{fmtI(d, first)} → {fmtI(d, cur)}</b>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ marginTop: "auto", fontSize: 8, color: RL.mut, display: "flex", justifyContent: "space-between" }}>
+          <span>Ideais conforme parâmetros do painel</span><span>2 de 2</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+async function exportarExcel(data: MesBalanco, entId: string, mesSel: string) {
+  const XLSX = await import("xlsx")
+  const m = data.m - 1
+  const wb = XLSX.utils.book_new()
+  const f = (r: ReturnType<typeof relLinhas>[number]) => [r.nome, r.tot, r.orc, r.varp == null ? null : +r.varp.toFixed(2), r.st.t]
+  const dre = [
+    ["MENSAL"], ["Linha", "Realizado", "Orçado", "Var. %", "Status"], ...relLinhas(data, "dre_mes").map(f),
+    [], ["ACUMULADO"], ["Linha", "Realizado", "Orçado", "Var. %", "Status"], ...relLinhas(data, "dre_acum").map(f),
+  ]
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dre), "DRE x Orçamento")
+  const bpRows = [["Conta", "Valor atual", "Valor anterior", "Var. %"], ...Object.entries(data.bp).map(([k, v]) => [`${k} - ${v.nome}`, v.tot, v.tot_ant ?? null, v.ah ?? null])]
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(bpRows), "Balanço")
+  const ind = [["Indicador", "Ideal", "Valor", "Status", ...Array.from({ length: m + 1 }, (_, i) => mesLabel(`${data.ano}-${String(i + 1).padStart(2, "0")}`))],
+    ...IND_DEFS.map(d => {
+      const v = data.afe[d.key]?.[m] ?? null, s = semaforo(v, d)
+      return [d.label, d.ideal, v, v == null ? "sem dado" : s === "verde" ? "dentro" : s === "amarelo" ? "próximo" : "fora", ...(data.afe[d.key] ?? []).slice(0, m + 1)]
+    })]
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ind), "Índices")
+  XLSX.writeFile(wb, `Balanco_${entId}_${mesSel}.xlsx`)
+}
