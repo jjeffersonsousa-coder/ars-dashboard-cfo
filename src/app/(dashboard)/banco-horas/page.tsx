@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Clock, Upload, FileSpreadsheet, LayoutDashboard, DatabaseBackup, AlertTriangle, CheckCircle2, Download } from "lucide-react"
 import seed from "@/data/banco-horas-seed.json"
 import {
-  type Colab, type Periodo, type Comparacao, type LinhaExcel, PERIODOS, KEY_DADOS, KEY_DB, KEY_HIST,
+  type Colab, type Periodo, type Comparacao, type LinhaExcel, PERIODOS, KEY_DADOS, KEY_DB, KEY_HIST, KEY_SEED, SEED_VERSAO,
   carregar, gravar, guardarHistorico, lerExcel, comparar, aplicar, fmt,
 } from "@/lib/banco-horas"
 
@@ -13,7 +13,7 @@ const AZUL = "#1B98E0"
 
 function periodoSugerido(data: string | null): Periodo {
   const m = data ? parseInt(data.slice(3, 5), 10) : 0
-  return m === 7 ? "jul" : m === 8 ? "ago" : m === 9 ? "set" : "out"
+  return m === 7 ? "jul" : m === 8 ? "ago" : m === 9 ? "set" : m === 11 ? "nov" : m === 12 ? "dez" : "out"
 }
 
 export default function BancoHorasPage() {
@@ -24,9 +24,12 @@ export default function BancoHorasPage() {
   // primeira visita: carrega a base inicial (jul–out/26) no navegador
   useEffect(() => {
     let dados = carregar()
-    if (dados.length === 0) {
+    // base inicial nova publicada com o site: substitui a guardada (a anterior vai para o histórico)
+    if (dados.length === 0 || localStorage.getItem(KEY_SEED) !== SEED_VERSAO) {
+      if (dados.length > 0) guardarHistorico("antes de atualizar a base publicada")
       dados = seed as unknown as Colab[]
       gravar(dados)
+      localStorage.setItem(KEY_SEED, SEED_VERSAO)
     }
     setBase(dados)
   }, [])
@@ -83,7 +86,7 @@ function Importar({ base, onAplicar, onConcluir }: { base: Colab[]; onAplicar: (
   const [arquivo, setArquivo] = useState<string>("")
   const [linhas, setLinhas] = useState<LinhaExcel[] | null>(null)
   const [ignoradas, setIgnoradas] = useState(0)
-  const [periodo, setPeriodo] = useState<Periodo>("out")
+  const [periodo, setPeriodo] = useState<Periodo>("dez")
   const [erro, setErro] = useState("")
   const [novosDept, setNovosDept] = useState<Record<string, string>>({})
   const [feito, setFeito] = useState("")

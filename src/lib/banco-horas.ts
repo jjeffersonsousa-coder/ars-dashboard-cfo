@@ -4,12 +4,14 @@
 
 import * as XLSX from "xlsx"
 
-export type Periodo = "jul" | "ago" | "set" | "out"
+export type Periodo = "jul" | "ago" | "set" | "out" | "nov" | "dez"
 export const PERIODOS: { id: Periodo; label: string }[] = [
   { id: "jul", label: "Julho" },
   { id: "ago", label: "Agosto" },
   { id: "set", label: "Setembro" },
-  { id: "out", label: "Outubro (parcial)" },
+  { id: "out", label: "Outubro" },
+  { id: "nov", label: "Novembro" },
+  { id: "dez", label: "Dezembro (parcial)" },
 ]
 
 export type StatusTend = "melhorando" | "piorando" | "estavel" | "novo"
@@ -24,6 +26,8 @@ export interface Colab {
   ago_min: number | null; saldo_ago: string | null
   set_min: number | null; saldo_set: string | null
   out_min: number | null; saldo_out: string | null
+  nov_min: number | null; saldo_nov: string | null
+  dez_min: number | null; saldo_dez: string | null
   delta_min: number | null; delta: string | null
   status: StatusTend
   situacao: string | null
@@ -32,6 +36,8 @@ export interface Colab {
 export const KEY_DADOS = "ars_bh_dados_v1"
 export const KEY_DB = "bh_db_v1" // acordos e situações (férias/licença) gravados pelo painel
 export const KEY_HIST = "ars_bh_historico_v1"
+export const KEY_SEED = "ars_bh_seed_v1" // versão da base inicial publicada com o site
+export const SEED_VERSAO = "2026-12-11"
 
 export function fmt(m: number): string {
   const a = Math.abs(m)
@@ -64,10 +70,13 @@ export function guardarHistorico(rotulo: string) {
 }
 
 export function recalcular(c: Colab): Colab {
-  if (c.set_min != null && c.out_min != null) {
-    c.delta_min = c.out_min - c.set_min
+  // compara os dois últimos períodos com saldo
+  const ser = PERIODOS.map(p => c[`${p.id}_min` as const]).filter((v): v is number => v != null)
+  if (ser.length >= 2) {
+    const ult = ser[ser.length - 1], ant = ser[ser.length - 2]
+    c.delta_min = ult - ant
     c.delta = fmt(c.delta_min)
-    const a = Math.abs(c.out_min), b = Math.abs(c.set_min)
+    const a = Math.abs(ult), b = Math.abs(ant)
     c.status = a < b ? "melhorando" : a > b ? "piorando" : "estavel"
   } else {
     c.delta_min = null; c.delta = null; c.status = "novo"
@@ -175,6 +184,7 @@ export function aplicar(
       departamento_erp: l.departamento, localizacao_erp: l.localizacao,
       jul_min: null, saldo_jul: null, ago_min: null, saldo_ago: null,
       set_min: null, saldo_set: null, out_min: null, saldo_out: null,
+      nov_min: null, saldo_nov: null, dez_min: null, saldo_dez: null,
       delta_min: null, delta: null, status: "novo", situacao: null,
     }
     n[`${p}_min` as const] = l.minutos
