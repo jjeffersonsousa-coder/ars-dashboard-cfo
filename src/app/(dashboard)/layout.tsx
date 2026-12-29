@@ -24,6 +24,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [router])
 
+  // no celular o menu começa fechado e fecha ao trocar de tela
+  useEffect(() => {
+    if (window.innerWidth < 768) setSidebarOpen(false)
+  }, [pathname])
+
   if (!ready) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: "#13293D" }}>
@@ -44,6 +49,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex h-screen bg-background overflow-hidden">
       <Sidebar open={sidebarOpen} />
+      {sidebarOpen && <button aria-label="Fechar menu" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-30 bg-black/50 md:hidden" />}
       <div className="flex flex-col flex-1 overflow-hidden">
         <Header onToggleSidebar={() => setSidebarOpen(!sidebarOpen)} />
         {isFullscreen ? (
@@ -51,7 +57,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             {children}
           </div>
         ) : (
-          <main className="flex-1 overflow-auto p-6">
+          <main className="flex-1 overflow-auto p-3 md:p-6">
             {children}
           </main>
         )}

@@ -10,7 +10,7 @@ import {
   LayoutDashboard, DollarSign, HandCoins, Rocket,
   CalendarDays, CheckSquare, BookOpen, HelpCircle,
   CalendarRange, Settings, BarChart3, LogOut, Palmtree, Clock,
-  Building2, ChevronDown, ChevronRight, Users, TrendingUp,
+  Building2, BookMarked, ShieldCheck, ChevronDown, ChevronRight, Users, TrendingUp,
 } from "lucide-react"
 
 const ALL_NAV = [
@@ -22,6 +22,8 @@ const ALL_NAV = [
   { href: "/implementacoes", icon: Rocket,          label: "Implementações", color: "#9B59B6" },
   { href: "/reunioes",       icon: CalendarDays,    label: "Reuniões",       color: "#E67E22" },
   { href: "/decisoes",       icon: CheckSquare,     label: "Decisões",       color: "#E74C3C" },
+  { href: "/orientacoes",    icon: BookMarked,      label: "Manual de Orientações Financeiras", color: "#3FA7D6" },
+  { href: "/seguros",        icon: ShieldCheck,     label: "Seguros",        color: "#2ECC71" },
   { href: "/pop",            icon: BookOpen,        label: "POP",            color: "#F1C40F" },
   { href: "/ferias",         icon: Palmtree,        label: "Controle de Férias", color: "#27AE60" },
   { href: "/eventos",        icon: CalendarRange,   label: "Eventos",        color: "#1ABC9C" },
@@ -55,6 +57,7 @@ export function Sidebar({ open }: { open: boolean }) {
 
   function canAccess(href: string): boolean {
     if (!session) return false
+    if (href === "/orientacoes" || href === "/seguros") return true
     if (session.nivel === 1 || session.menus.length === 0) return true
     return session.menus.includes(href)
   }
@@ -92,7 +95,7 @@ export function Sidebar({ open }: { open: boolean }) {
 
   return (
     <aside
-      className={cn("flex flex-col text-white transition-all duration-300 shrink-0 overflow-hidden", open ? "w-64" : "w-0")}
+      className={cn("flex flex-col text-white transition-all duration-300 shrink-0 overflow-hidden fixed inset-y-0 left-0 z-40 md:static", open ? "w-64" : "w-0")}
       style={{ backgroundColor: "#13293D" }}
     >
       {/* Logo */}

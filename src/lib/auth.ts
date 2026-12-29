@@ -29,6 +29,7 @@ export function clearSession() {
 export function canAccessRoute(session: Session | null, href: string): boolean {
   if (!session) return false
   if (session.nivel === 1 || session.menus.length === 0) return true
+  if (href === "/orientacoes" || href === "/seguros") return true
   return session.menus.includes(href)
 }
 
