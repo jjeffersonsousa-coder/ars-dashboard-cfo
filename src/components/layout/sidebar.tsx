@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
+import { Busca } from "@/components/layout/busca"
 import { getSession, clearSession, type Session } from "@/lib/auth"
 import { NIVEL_LABEL } from "@/data/usuarios"
 import {
@@ -45,7 +46,7 @@ const BOTTOM_NAV = [
   { href: "/configuracoes", icon: Settings, label: "Configurações", color: "#95A5A6" },
 ]
 
-export function Sidebar({ open }: { open: boolean }) {
+export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname()
   const router = useRouter()
   const [session, setSession] = useState<Session | null>(null)
@@ -111,6 +112,13 @@ export function Sidebar({ open }: { open: boolean }) {
           </div>
         )}
       </a>
+
+      {open && (
+        <Busca
+          menus={[...visibleNav, ...DEPT_NAV.flatMap(d => d.items).filter(i => canAccess(i.href))]}
+          onIr={() => { if (window.innerWidth < 768) onClose() }}
+        />
+      )}
 
       {/* Nav */}
       <nav className="flex-1 py-4 space-y-0.5 px-2 overflow-y-auto">
