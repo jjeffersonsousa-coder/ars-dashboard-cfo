@@ -1,7 +1,7 @@
 // @refresh reset
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
@@ -11,8 +11,8 @@ import {
 } from "lucide-react"
 import { getAllUsuarios, USUARIOS_BASE, NIVEL_LABEL, type Usuario as UsuarioAuth, normalizeCpf } from "@/data/usuarios"
 import { getSession } from "@/lib/auth"
-import { MENUS_ACESSO, comPermissao } from "@/lib/permissoes"
-import { SeletorPermissao, TabelaPermissoes } from "@/components/configuracoes-permissoes"
+import { api } from "@/lib/online"
+import { BotoesMenus, LegendaPermissoes, ListaPermissoes } from "@/components/configuracoes-permissoes"
 
 const LOGO_KEY = "ars_logo_base64"
 const EXTRA_USERS_KEY = "ars_usuarios_extra"
@@ -342,6 +342,9 @@ export default function ConfiguracoesPage() {
   const [logoDragOver, setLogoDragOver] = useState(false)
   const [usuarios, setUsuarios] = useState<UsuarioAuth[]>([])
   const [isAdmin, setIsAdmin] = useState(false)
+  const [online, setOnline] = useState(false)
+  const [erroSalvar, setErroSalvar] = useState("")
+  const fila = useRef<Promise<unknown>>(Promise.resolve())
   const [showAddUser, setShowAddUser] = useState(false)
   const [editUser, setEditUser] = useState<UsuarioAuth | null>(null)
   const [novoUser, setNovoUser] = useState<Partial<UsuarioAuth>>({ nivel: 5, ativo: true, menus: [] })
@@ -356,8 +359,31 @@ export default function ConfiguracoesPage() {
     setUsuarios(getAllUsuarios())
     const sess = getSession()
     setIsAdmin(sess?.nivel === 1)
+    if (sess?.nivel === 1) buscarUsuarios()
     setClaudeKey(localStorage.getItem("ars_claude_api_key") ?? "")
   }, [])
+
+  async function buscarUsuarios() {
+    const r = await api<UsuarioAuth[]>("usuarios")
+    if (r.status === 200 && r.dados) { setOnline(true); setUsuarios(r.dados) }
+    else if (r.status !== 0) setErroSalvar(r.erro ?? "Não foi possível carregar os usuários.")
+  }
+
+  // um envio de cada vez, para cliques rápidos não se atropelarem
+  function enviar(caminho: string, metodo: string, corpo?: UsuarioAuth) {
+    setErroSalvar("")
+    fila.current = fila.current.then(async () => {
+      const r = await api(caminho, metodo, corpo)
+      if (r.status !== 200) { setErroSalvar(r.erro ?? "Sem conexão. A mudança não foi salva."); await buscarUsuarios() }
+    })
+  }
+
+  function salvarUsuario(u: UsuarioAuth) {
+    const lista = usuarios.some(x => x.id === u.id) ? usuarios.map(x => x.id === u.id ? u : x) : [...usuarios, u]
+    if (!online) { saveExtraUsers(lista); return }
+    setUsuarios(lista)
+    enviar("usuarios", "PUT", u)
+  }
 
   function saveExtraUsers(list: UsuarioAuth[]) {
     // Only save non-base users (or overrides) to localStorage
@@ -385,16 +411,17 @@ export default function ConfiguracoesPage() {
     const saved: UsuarioAuth = {
       id: newId, nome: u.nome, email: u.email ?? "", cpf: normalizeCpf(u.cpf),
       dataNascimento: u.dataNascimento ?? "", nivel: u.nivel ?? 5,
-      ativo: u.ativo !== false, menus: (u.nivel ?? 5) !== 1 && !u.menus?.length ? ["__none__"] : u.menus ?? [], edita: u.edita,
+      ativo: u.ativo !== false, menus: u.menus ?? [], edita: u.edita ?? [],
     }
-    const updated = [...usuarios.filter(x => x.id !== saved.id), saved]
-    saveExtraUsers(updated)
+    salvarUsuario(saved)
     setShowAddUser(false); setEditUser(null); setNovoUser({ nivel: 5, ativo: true, menus: [] })
   }
 
   function handleDeleteUser(id: string) {
     const updated = usuarios.filter(u => u.id !== id)
-    saveExtraUsers(updated)
+    if (!online) { saveExtraUsers(updated); return }
+    setUsuarios(updated)
+    enviar(`usuarios?id=${encodeURIComponent(id)}`, "DELETE")
   }
 
   function handleLogoFile(file: File) {
@@ -469,13 +496,15 @@ export default function ConfiguracoesPage() {
         )}
       </div>
 
+      {erroSalvar && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">{erroSalvar}</p>}
+
       {/* Tabs */}
-      <div className="flex gap-1 p-1 bg-slate-100 rounded-xl w-fit">
+      <div className="flex gap-1 p-1 bg-slate-100 rounded-xl w-fit max-w-full overflow-x-auto">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             onClick={() => { setTab(id); setBusca("") }}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+            className={`flex shrink-0 items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
               tab === id ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"
             }`}
           >
@@ -675,10 +704,10 @@ export default function ConfiguracoesPage() {
         <div className="space-y-4">
           <div className="rounded-xl p-4 text-sm" style={{ backgroundColor: "#E8F1F2", border: "1px solid #D4E8F0" }}>
             <p className="font-semibold text-slate-700 mb-1">Controle de acesso por menu</p>
-            <p className="text-slate-600">Escolha, para cada pessoa e menu: <strong>Sem acesso</strong>, <strong>Só visualizar</strong> ou <strong>Criar e editar</strong>. Por enquanto, as mudanças feitas aqui valem só neste navegador.</p>
+            <p className="text-slate-600">Todos começam sem acesso. Abra uma pessoa e clique nos menus que ela pode usar. {online ? "A mudança é salva na hora e vale em qualquer aparelho." : "Sem o serviço online, as mudanças valem só neste navegador."}</p>
           </div>
 
-          <TabelaPermissoes usuarios={usuarios} podeAlterar={isAdmin} onSalvar={u => saveExtraUsers(usuarios.map(x => x.id === u.id ? u : x))} />
+          <ListaPermissoes usuarios={usuarios} podeAlterar={isAdmin} onSalvar={salvarUsuario} />
         </div>
       )}
 
@@ -751,20 +780,9 @@ export default function ConfiguracoesPage() {
                     <div>
                       <p className="text-xs font-semibold text-slate-600 mb-1">Permissão em cada menu</p>
                       {u.nivel === 1 ? <p className="text-xs text-slate-500">O administrador cria e edita em todos os menus.</p> : (
-                        <div className="divide-y divide-slate-100">
-                          {MENUS_ACESSO.map(m => {
-                            // sem nenhum menu marcado, o cadastro novo começa sem acesso
-                            const pessoa = { nivel: u.nivel ?? 5, menus: u.menus?.length ? u.menus : ["__none__"], edita: u.edita }
-                            return (
-                              <div key={m.href} className="flex items-center justify-between gap-3 py-1.5">
-                                <span className="text-sm text-slate-700">{m.label}</span>
-                                <div className="w-40 shrink-0">
-                                  <SeletorPermissao pessoa={pessoa} href={m.href} nome={m.label}
-                                    onChange={p => { const n = comPermissao(pessoa, m.href, p); updateU({ menus: n.menus, edita: n.edita }) }} />
-                                </div>
-                              </div>
-                            )
-                          })}
+                        <div className="space-y-3">
+                          <LegendaPermissoes />
+                          <BotoesMenus pessoa={{ nivel: u.nivel ?? 5, menus: u.menus ?? [], edita: u.edita }} onChange={p => updateU({ menus: p.menus, edita: p.edita })} />
                         </div>
                       )}
                     </div>
@@ -826,8 +844,8 @@ export default function ConfiguracoesPage() {
                         </span>
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-500">
-                        {u.menus.length === 0 ? <span className="text-amber-600 font-medium">Todos (admin)</span>
-                          : `${u.menus.filter(m => m !== "__none__").length} menu(s)`}
+                        {u.nivel === 1 ? <span className="text-amber-600 font-medium">Todos (admin)</span>
+                          : u.menus.length === 0 ? "Sem acesso" : u.menus.length === 1 ? "1 menu" : `${u.menus.length} menus`}
                       </td>
                       <td className="py-3 px-4 text-center">
                         <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${u.ativo ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-600"}`}>

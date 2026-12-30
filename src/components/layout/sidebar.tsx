@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { Busca } from "@/components/layout/busca"
 import { getSession, clearSession, type Session } from "@/lib/auth"
+import { podeAbrir } from "@/lib/regras-acesso"
 import { NIVEL_LABEL } from "@/data/usuarios"
 import {
   LayoutDashboard, DollarSign, HandCoins, Rocket,
@@ -54,14 +55,14 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const [expandedDepts, setExpandedDepts] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
-    setSession(getSession())
+    const ler = () => setSession(getSession())
+    ler()
+    window.addEventListener("ars-sessao", ler)
+    return () => window.removeEventListener("ars-sessao", ler)
   }, [])
 
   function canAccess(href: string): boolean {
-    if (!session) return false
-    if (href === "/orientacoes" || href === "/seguros" || href === "/calendario-ars") return true
-    if (session.nivel === 1 || session.menus.length === 0) return true
-    return session.menus.includes(href)
+    return !!session && podeAbrir(session, href)
   }
 
   function handleLogout() {
@@ -70,9 +71,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   }
 
   const visibleNav = ALL_NAV.filter(item => canAccess(item.href))
-  const visibleBottom = BOTTOM_NAV.filter(item =>
-    session?.nivel === 1 || session?.menus.includes(item.href) || session?.menus.length === 0
-  )
+  const visibleBottom = BOTTOM_NAV.filter(item => canAccess(item.href))
 
   function NavLink({ href, icon: Icon, label, color }: { href: string; icon: React.ElementType; label: string; color: string }) {
     const active = pathname.startsWith(href) && (href !== "/" || pathname === "/")

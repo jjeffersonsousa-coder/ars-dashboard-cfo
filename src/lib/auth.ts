@@ -1,12 +1,16 @@
 "use client"
 
+import type { NivelAcesso } from "@/data/usuarios"
+
 export const SESSION_KEY = "ars_auth_session"
 
 export interface Session {
   userId: string
   nome: string
-  nivel: number
-  menus: string[]   // hrefs permitidos; vazio = tudo (admin)
+  nivel: NivelAcesso
+  menus: string[]   // hrefs permitidos; vazio = nenhum
+  edita?: string[]  // em quais cria e edita
+  token?: string    // prova do login para o serviço online
   initials: string
 }
 
@@ -20,17 +24,11 @@ export function getSession(): Session | null {
 
 export function setSession(s: Session) {
   localStorage.setItem(SESSION_KEY, JSON.stringify(s))
+  window.dispatchEvent(new Event("ars-sessao"))
 }
 
 export function clearSession() {
   localStorage.removeItem(SESSION_KEY)
-}
-
-export function canAccessRoute(session: Session | null, href: string): boolean {
-  if (!session) return false
-  if (session.nivel === 1 || session.menus.length === 0) return true
-  if (href === "/orientacoes" || href === "/seguros" || href === "/calendario-ars") return true
-  return session.menus.includes(href)
 }
 
 export function initials(nome: string): string {

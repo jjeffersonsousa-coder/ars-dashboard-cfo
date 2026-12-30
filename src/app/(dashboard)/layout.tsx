@@ -4,32 +4,43 @@ import { useState, useEffect } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { Sidebar } from "@/components/layout/sidebar"
 import { Header } from "@/components/layout/header"
-import { getSession } from "@/lib/auth"
+import { clearSession, getSession } from "@/lib/auth"
+import { atualizarSessao } from "@/lib/online"
+import { podeAbrir, primeiroMenu } from "@/lib/regras-acesso"
 
 const FULLSCREEN_ROUTES = ["/make-a-budget", "/calendario-ars"]
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [ready, setReady] = useState(false)
+  const [versao, setVersao] = useState(0)
   const pathname = usePathname()
   const router = useRouter()
   const isFullscreen = FULLSCREEN_ROUTES.some(r => pathname.startsWith(r))
 
   useEffect(() => {
-    const session = getSession()
-    if (!session) {
-      router.replace("/login")
-    } else {
-      setReady(true)
-    }
+    if (!getSession()) { router.replace("/login"); return }
+    const conferir = () => atualizarSessao().then(ok => {
+      if (ok) { setReady(true); setVersao(v => v + 1) } else { clearSession(); router.replace("/login") }
+    })
+    conferir()
+    window.addEventListener("focus", conferir)
+    return () => window.removeEventListener("focus", conferir)
   }, [router])
+
+  // versao muda quando as permissões são atualizadas
+  const session = ready ? getSession() : null
+  const liberado = !!session && podeAbrir(session, pathname.replace(/\/$/, ""))
+  useEffect(() => {
+    if (ready && !liberado) { const s = getSession(); router.replace(s ? primeiroMenu(s) : "/login") }
+  }, [ready, liberado, router, versao])
 
   // no celular o menu começa fechado e fecha ao trocar de tela
   useEffect(() => {
     if (window.innerWidth < 768) setSidebarOpen(false)
   }, [pathname])
 
-  if (!ready) {
+  if (!ready || !liberado) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: "#13293D" }}>
         <div className="flex flex-col items-center gap-3">

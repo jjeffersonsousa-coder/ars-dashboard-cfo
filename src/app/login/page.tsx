@@ -3,7 +3,9 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { findUsuario } from "@/data/usuarios"
-import { setSession, initials } from "@/lib/auth"
+import { clearSession } from "@/lib/auth"
+import { api, guardarSessao, type Eu } from "@/lib/online"
+import { primeiroMenu } from "@/lib/regras-acesso"
 import { Eye, EyeOff, ShieldCheck } from "lucide-react"
 
 function maskCpf(v: string): string {
@@ -39,29 +41,23 @@ export default function LoginPage() {
     setErro("")
   }
 
-  function handleLogin(e: React.FormEvent) {
+  async function handleLogin(e: React.FormEvent) {
     e.preventDefault()
     if (cpf.replace(/\D/g, "").length < 11) { setErro("CPF inválido."); return }
     if (dataNasc.length < 10) { setErro("Data de nascimento incompleta."); return }
 
     setLoading(true)
-    // Small delay for UX
-    setTimeout(() => {
-      const user = findUsuario(cpf, dataNasc)
-      if (!user) {
-        setErro("CPF ou data de nascimento incorretos, ou usuário não autorizado.")
-        setLoading(false)
-        return
-      }
-      setSession({
-        userId: user.id,
-        nome: user.nome,
-        nivel: user.nivel,
-        menus: user.menus,
-        initials: initials(user.nome),
-      })
-      router.push("/dashboard")
-    }, 600)
+    clearSession()
+    const r = await api<Eu>("entrar", "POST", { cpf, dataNascimento: dataNasc })
+    // sem o serviço online (ex.: npm run dev), confere o cadastro deste navegador
+    const user = r.status === 200 ? r.dados : r.status === 0 ? findUsuario(cpf, dataNasc) : null
+    if (!user) {
+      setErro(r.erro ?? "CPF ou data de nascimento incorretos, ou usuário não autorizado.")
+      setLoading(false)
+      return
+    }
+    guardarSessao(user)
+    router.push(primeiroMenu(user))
   }
 
   return (

@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation"
 import { clearSession, getSession } from "@/lib/auth"
+import { atualizarSessao } from "@/lib/online"
+import { primeiroMenu } from "@/lib/regras-acesso"
 import { useEffect, useState } from "react"
 import { ShieldX, LogOut } from "lucide-react"
 
@@ -13,6 +15,15 @@ export default function SemAcessoPage() {
     const session = getSession()
     if (!session) { router.replace("/login"); return }
     setNome(session.nome)
+    const conferir = () => atualizarSessao().then(ok => {
+      const s = getSession()
+      if (!ok || !s) { clearSession(); router.replace("/login"); return }
+      const menu = primeiroMenu(s)
+      if (menu !== "/sem-acesso") router.replace(menu)
+    })
+    conferir()
+    window.addEventListener("focus", conferir)
+    return () => window.removeEventListener("focus", conferir)
   }, [router])
 
   function handleLogout() {
