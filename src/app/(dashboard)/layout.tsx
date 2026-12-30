@@ -6,7 +6,7 @@ import { Sidebar } from "@/components/layout/sidebar"
 import { Header } from "@/components/layout/header"
 import { getSession } from "@/lib/auth"
 
-const FULLSCREEN_ROUTES = ["/make-a-budget"]
+const FULLSCREEN_ROUTES = ["/make-a-budget", "/calendario-ars"]
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true)

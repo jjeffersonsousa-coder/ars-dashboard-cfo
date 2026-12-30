@@ -10,7 +10,7 @@ import { NIVEL_LABEL } from "@/data/usuarios"
 import {
   LayoutDashboard, DollarSign, HandCoins, Rocket,
   CalendarDays, CheckSquare, BookOpen, HelpCircle,
-  CalendarRange, Settings, BarChart3, LogOut, Palmtree, Clock,
+  CalendarRange, CalendarHeart, Settings, BarChart3, LogOut, Palmtree, Clock,
   Building2, BookMarked, ShieldCheck, ChevronDown, ChevronRight, Users, TrendingUp,
 } from "lucide-react"
 
@@ -28,6 +28,7 @@ const ALL_NAV = [
   { href: "/pop",            icon: BookOpen,        label: "POP",            color: "#F1C40F" },
   { href: "/ferias",         icon: Palmtree,        label: "Controle de Férias", color: "#27AE60" },
   { href: "/eventos",        icon: CalendarRange,   label: "Eventos",        color: "#1ABC9C" },
+  { href: "/calendario-ars", icon: CalendarHeart,   label: "Calendário ARS", color: "#58BCCD" },
   { href: "/help",           icon: HelpCircle,      label: "Help / Base IA", color: "#247BA0" },
 ]
 
@@ -58,7 +59,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
 
   function canAccess(href: string): boolean {
     if (!session) return false
-    if (href === "/orientacoes" || href === "/seguros") return true
+    if (href === "/orientacoes" || href === "/seguros" || href === "/calendario-ars") return true
     if (session.nivel === 1 || session.menus.length === 0) return true
     return session.menus.includes(href)
   }
