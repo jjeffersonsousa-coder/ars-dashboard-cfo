@@ -11,6 +11,8 @@ import {
 } from "lucide-react"
 import { getAllUsuarios, USUARIOS_BASE, NIVEL_LABEL, type Usuario as UsuarioAuth, normalizeCpf } from "@/data/usuarios"
 import { getSession } from "@/lib/auth"
+import { MENUS_ACESSO, comPermissao } from "@/lib/permissoes"
+import { SeletorPermissao, TabelaPermissoes } from "@/components/configuracoes-permissoes"
 
 const LOGO_KEY = "ars_logo_base64"
 const EXTRA_USERS_KEY = "ars_usuarios_extra"
@@ -41,39 +43,6 @@ function buildDefaultRespMap(): Record<string, string[]> {
 
 function saveRespMapLocal(m: Record<string, string[]>) {
   localStorage.setItem(RESP_OVERRIDES_KEY, JSON.stringify(m))
-}
-
-// ── Permissões (espelha sidebar.tsx) ─────────────────────────────────────────
-const PERMS_KEY = "ars_permissions"
-const VIEWONLY_KEY = "ars_view_only"
-
-function loadViewOnly(): Record<string, string[]> {
-  if (typeof window === "undefined") return {}
-  try { return JSON.parse(localStorage.getItem(VIEWONLY_KEY) || "{}") } catch { return {} }
-}
-function saveViewOnly(v: Record<string, string[]>) {
-  localStorage.setItem(VIEWONLY_KEY, JSON.stringify(v))
-}
-
-const ALL_NAV = [
-  { href: "/dashboard",      label: "Dashboard" },
-  { href: "/orcamento",      label: "Orçamento" },
-  { href: "/subvencoes",     label: "Subvenções" },
-  { href: "/implementacoes", label: "Implementações" },
-  { href: "/reunioes",       label: "Reuniões" },
-  { href: "/decisoes",       label: "Decisões" },
-  { href: "/pop",            label: "POP" },
-  { href: "/eventos",        label: "Eventos" },
-  { href: "/help",           label: "Help / IA" },
-]
-
-function loadPerms(): Record<string, Record<string, boolean>> {
-  if (typeof window === "undefined") return {}
-  try { return JSON.parse(localStorage.getItem(PERMS_KEY) || "{}") } catch { return {} }
-}
-
-function savePerms(p: Record<string, Record<string, boolean>>) {
-  localStorage.setItem(PERMS_KEY, JSON.stringify(p))
 }
 
 // ── Tipos ──────────────────────────────────────────────────────────────────
@@ -360,36 +329,8 @@ export default function ConfiguracoesPage() {
   const [tab, setTab] = useState<Tab>("acesso")
   const [busca, setBusca] = useState("")
   const [showCpf, setShowCpf] = useState<number | null>(null)
-  const [perms, setPerms] = useState<Record<string, Record<string, boolean>>>({})
-  const [viewOnly, setViewOnly] = useState<Record<string, string[]>>({})
   const [respMap, setRespMap] = useState<Record<string, string[]>>({})
 
-  function permState(userId: string, route: string): "none" | "view" | "full" {
-    const up = perms[userId]
-    const hasAccess = !up || up[route] !== false
-    if (!hasAccess) return "none"
-    const vo = viewOnly[userId] ?? []
-    return vo.includes(route) ? "view" : "full"
-  }
-
-  function cyclePerm(userId: string, route: string) {
-    const cur = permState(userId, route)
-    if (cur === "none") {
-      // none → view
-      const p = { ...perms, [userId]: { ...(perms[userId] ?? {}), [route]: true } }
-      setPerms(p); savePerms(p)
-      const vo = { ...viewOnly, [userId]: [...(viewOnly[userId] ?? []).filter(r => r !== route), route] }
-      setViewOnly(vo); saveViewOnly(vo)
-    } else if (cur === "view") {
-      // view → full
-      const vo = { ...viewOnly, [userId]: (viewOnly[userId] ?? []).filter(r => r !== route) }
-      setViewOnly(vo); saveViewOnly(vo)
-    } else {
-      // full → none
-      const p = { ...perms, [userId]: { ...(perms[userId] ?? {}), [route]: false } }
-      setPerms(p); savePerms(p)
-    }
-  }
   const [editingCode, setEditingCode] = useState<string | null>(null)
   const [newResp, setNewResp] = useState("")
   const [claudeKey, setClaudeKey] = useState("")
@@ -406,8 +347,6 @@ export default function ConfiguracoesPage() {
   const [novoUser, setNovoUser] = useState<Partial<UsuarioAuth>>({ nivel: 5, ativo: true, menus: [] })
 
   useEffect(() => {
-    setPerms(loadPerms())
-    setViewOnly(loadViewOnly())
     const rm = loadRespMap()
     setRespMap(rm)
     const set = new Set([...RESPONSAVEIS_UNICOS, ...Object.values(rm).flat()])
@@ -446,7 +385,7 @@ export default function ConfiguracoesPage() {
     const saved: UsuarioAuth = {
       id: newId, nome: u.nome, email: u.email ?? "", cpf: normalizeCpf(u.cpf),
       dataNascimento: u.dataNascimento ?? "", nivel: u.nivel ?? 5,
-      ativo: u.ativo !== false, menus: u.menus ?? [],
+      ativo: u.ativo !== false, menus: (u.nivel ?? 5) !== 1 && !u.menus?.length ? ["__none__"] : u.menus ?? [], edita: u.edita,
     }
     const updated = [...usuarios.filter(x => x.id !== saved.id), saved]
     saveExtraUsers(updated)
@@ -456,11 +395,6 @@ export default function ConfiguracoesPage() {
   function handleDeleteUser(id: string) {
     const updated = usuarios.filter(u => u.id !== id)
     saveExtraUsers(updated)
-  }
-
-  function toggleMenu(u: Partial<UsuarioAuth>, href: string) {
-    const cur = u.menus ?? []
-    return cur.includes(href) ? cur.filter(m => m !== href) : [...cur, href]
   }
 
   function handleLogoFile(file: File) {
@@ -508,31 +442,6 @@ export default function ConfiguracoesPage() {
     }
     if (!allResps.includes(r)) setAllResps(prev => [...prev, r].sort())
     setNewResp("")
-  }
-
-  function togglePerm(userId: string, route: string) {
-    const p = { ...perms }
-    if (!p[userId]) p[userId] = {}
-    const current = p[userId][route] !== false
-    p[userId] = { ...p[userId], [route]: !current }
-    setPerms(p)
-    savePerms(p)
-  }
-
-  function hasPerm(userId: string, route: string): boolean {
-    const up = perms[userId]
-    if (!up) return true
-    return up[route] !== false
-  }
-
-  function grantAll(userId: string) {
-    const p = { ...perms, [userId]: Object.fromEntries(ALL_NAV.map(n => [n.href, true])) }
-    setPerms(p); savePerms(p)
-  }
-
-  function revokeAll(userId: string) {
-    const p = { ...perms, [userId]: Object.fromEntries(ALL_NAV.map(n => [n.href, false])) }
-    setPerms(p); savePerms(p)
   }
 
   const filteredUsuarios = mockUsuarios.filter(
@@ -766,97 +675,10 @@ export default function ConfiguracoesPage() {
         <div className="space-y-4">
           <div className="rounded-xl p-4 text-sm" style={{ backgroundColor: "#E8F1F2", border: "1px solid #D4E8F0" }}>
             <p className="font-semibold text-slate-700 mb-1">Controle de acesso por menu</p>
-            <p className="text-slate-600">Defina quais módulos do menu lateral cada usuário pode acessar. O administrador (Jefferson Santos) sempre tem acesso completo e não pode ser alterado.</p>
+            <p className="text-slate-600">Escolha, para cada pessoa e menu: <strong>Sem acesso</strong>, <strong>Só visualizar</strong> ou <strong>Criar e editar</strong>. Por enquanto, as mudanças feitas aqui valem só neste navegador.</p>
           </div>
 
-          <Card>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr style={{ borderBottom: "1px solid #D4E8F0" }}>
-                      <th className="text-left py-3 px-4 font-semibold text-slate-600 whitespace-nowrap sticky left-0 bg-white z-10 min-w-48">Usuário</th>
-                      {ALL_NAV.map(n => (
-                        <th key={n.href} className="py-3 px-3 font-semibold text-slate-600 text-center whitespace-nowrap">
-                          <span className="text-xs">{n.label}</span>
-                        </th>
-                      ))}
-                      <th className="py-3 px-4 text-center font-semibold text-slate-600 whitespace-nowrap text-xs">Ações</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {mockUsuarios.map(u => {
-                      const isAdmin = u.nome.toLowerCase().includes("jefferson")
-                      const userId = u.email.split("@")[0]
-                      return (
-                        <tr key={u.id} className="hover:bg-slate-50 transition-colors" style={{ borderBottom: "1px solid #f0f4f6" }}>
-                          <td className="py-3 px-4 sticky left-0 bg-white">
-                            <div className="flex items-center gap-2">
-                              <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
-                                style={{ backgroundColor: avatarColor(u.id) }}>
-                                {initials(u.nome)}
-                              </div>
-                              <div>
-                                <p className="font-medium text-slate-800 text-xs leading-tight">{u.nome}</p>
-                                {isAdmin && <span className="text-xs text-amber-600 font-medium">Admin</span>}
-                              </div>
-                            </div>
-                          </td>
-                          {ALL_NAV.map(n => (
-                            <td key={n.href} className="py-3 px-3 text-center">
-                              {isAdmin ? (
-                                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full" style={{ backgroundColor: "#1B98E0" }}>
-                                  <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                                  </svg>
-                                </span>
-                              ) : (() => {
-                                const state = permState(userId, n.href)
-                                return (
-                                  <button
-                                    onClick={() => cyclePerm(userId, n.href)}
-                                    title={state === "none" ? "Sem acesso — clique para leitura" : state === "view" ? "Leitura — clique para acesso completo" : "Acesso completo — clique para remover"}
-                                    className="w-10 h-5 rounded-full relative transition-colors duration-200"
-                                    style={{ backgroundColor: state === "none" ? "#E2E8F0" : state === "view" ? "#D97706" : "#1B98E0" }}
-                                  >
-                                    <span className={`absolute top-0.5 w-4 h-4 rounded-full shadow transition-all duration-200 flex items-center justify-center ${state === "none" ? "left-0.5 bg-white" : state === "view" ? "left-5 bg-white" : "left-5 bg-white"}`}>
-                                      {state === "view" && (
-                                        <svg viewBox="0 0 24 24" className="w-2.5 h-2.5" fill="none" stroke="#D97706" strokeWidth={2.5}>
-                                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
-                                        </svg>
-                                      )}
-                                    </span>
-                                  </button>
-                                )
-                              })()}
-                            </td>
-                          ))}
-                          <td className="py-3 px-4 text-center">
-                            {!isAdmin && (
-                              <div className="flex gap-1 justify-center">
-                                <button onClick={() => grantAll(userId)}
-                                  className="px-2 py-1 text-xs rounded font-medium text-white transition-colors"
-                                  style={{ backgroundColor: "#006494" }}>
-                                  Todos
-                                </button>
-                                <button onClick={() => revokeAll(userId)}
-                                  className="px-2 py-1 text-xs rounded font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
-                                  Nenhum
-                                </button>
-                              </div>
-                            )}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-              <div className="px-4 py-3 text-xs text-slate-400" style={{ borderTop: "1px solid #D4E8F0" }}>
-                Alterações são salvas automaticamente no navegador. Usuários afetados precisam recarregar a página.
-              </div>
-            </CardContent>
-          </Card>
+          <TabelaPermissoes usuarios={usuarios} podeAlterar={isAdmin} onSalvar={u => saveExtraUsers(usuarios.map(x => x.id === u.id ? u : x))} />
         </div>
       )}
 
@@ -887,24 +709,6 @@ export default function ConfiguracoesPage() {
                 setNovoUser(prev => ({ ...prev, ...updates }))
               }
             }
-            const ALL_MENUS = [
-              { href: "/dashboard", label: "Dashboard" },
-              { href: "/orcamento", label: "Orçamento" },
-              { href: "/make-a-budget", label: "Make a Budget" },
-              { href: "/subvencoes", label: "Subvenções" },
-              { href: "/implementacoes", label: "Implementações" },
-              { href: "/reunioes", label: "Reuniões" },
-              { href: "/decisoes", label: "Decisões" },
-              { href: "/pop", label: "POP" },
-              { href: "/eventos", label: "Eventos" },
-              { href: "/help", label: "Help / Base IA" },
-              { href: "/configuracoes", label: "Configurações" },
-            ]
-            const DEPT_MENUS = [
-              { group: "Departamento Pessoal", items: [
-                { href: "/departamentos/banco-de-horas", label: "Banco de Horas" },
-              ]},
-            ]
             return (
               <div className="fixed inset-0 z-50 flex items-center justify-center" style={{ background: "rgba(0,0,0,0.45)" }}>
                 <div className="bg-white rounded-2xl shadow-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
@@ -945,56 +749,24 @@ export default function ConfiguracoesPage() {
                     </div>
 
                     <div>
-                      <label className="text-xs font-semibold text-slate-600 block mb-2">Menus permitidos</label>
-                      <p className="text-xs text-slate-400 mb-2">Se nenhum for selecionado, o usuário terá acesso a todos (somente nível 1).</p>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {ALL_MENUS.map(m => {
-                          const active = (u.menus ?? []).includes(m.href)
-                          return (
-                            <button key={m.href} type="button"
-                              onClick={() => updateU({ menus: toggleMenu(u, m.href) })}
-                              className="text-left px-3 py-2 rounded-lg text-xs flex items-center gap-2 border transition-all"
-                              style={{ borderColor: active ? "#006494" : "#E2E8F0", background: active ? "#E8F1F2" : "#F8FAFC", color: active ? "#006494" : "#64748B", fontWeight: active ? 600 : 400 }}>
-                              <span className="w-3.5 h-3.5 rounded border flex-shrink-0 flex items-center justify-center"
-                                style={{ borderColor: active ? "#006494" : "#CBD5E1", background: active ? "#006494" : "transparent" }}>
-                                {active && <span className="text-white text-xs leading-none">✓</span>}
-                              </span>
-                              {m.label}
-                            </button>
-                          )
-                        })}
-                      </div>
-
-                      {/* Departamentos */}
-                      <div className="mt-3">
-                        <div className="flex items-center gap-2 mb-2">
-                          <div className="h-px flex-1" style={{ background: "#E2E8F0" }} />
-                          <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "#94A3B8" }}>Departamentos</span>
-                          <div className="h-px flex-1" style={{ background: "#E2E8F0" }} />
+                      <p className="text-xs font-semibold text-slate-600 mb-1">Permissão em cada menu</p>
+                      {u.nivel === 1 ? <p className="text-xs text-slate-500">O administrador cria e edita em todos os menus.</p> : (
+                        <div className="divide-y divide-slate-100">
+                          {MENUS_ACESSO.map(m => {
+                            // sem nenhum menu marcado, o cadastro novo começa sem acesso
+                            const pessoa = { nivel: u.nivel ?? 5, menus: u.menus?.length ? u.menus : ["__none__"], edita: u.edita }
+                            return (
+                              <div key={m.href} className="flex items-center justify-between gap-3 py-1.5">
+                                <span className="text-sm text-slate-700">{m.label}</span>
+                                <div className="w-40 shrink-0">
+                                  <SeletorPermissao pessoa={pessoa} href={m.href} nome={m.label}
+                                    onChange={p => { const n = comPermissao(pessoa, m.href, p); updateU({ menus: n.menus, edita: n.edita }) }} />
+                                </div>
+                              </div>
+                            )
+                          })}
                         </div>
-                        {DEPT_MENUS.map(dept => (
-                          <div key={dept.group} className="mb-2">
-                            <p className="text-xs font-medium mb-1.5" style={{ color: "#E74C3C" }}>{dept.group}</p>
-                            <div className="grid grid-cols-2 gap-1.5">
-                              {dept.items.map(m => {
-                                const active = (u.menus ?? []).includes(m.href)
-                                return (
-                                  <button key={m.href} type="button"
-                                    onClick={() => updateU({ menus: toggleMenu(u, m.href) })}
-                                    className="text-left px-3 py-2 rounded-lg text-xs flex items-center gap-2 border transition-all"
-                                    style={{ borderColor: active ? "#E74C3C" : "#E2E8F0", background: active ? "#FEF2F2" : "#F8FAFC", color: active ? "#E74C3C" : "#64748B", fontWeight: active ? 600 : 400 }}>
-                                    <span className="w-3.5 h-3.5 rounded border flex-shrink-0 flex items-center justify-center"
-                                      style={{ borderColor: active ? "#E74C3C" : "#CBD5E1", background: active ? "#E74C3C" : "transparent" }}>
-                                      {active && <span className="text-white text-xs leading-none">✓</span>}
-                                    </span>
-                                    {m.label}
-                                  </button>
-                                )
-                              })}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2 pt-1">
@@ -1055,7 +827,7 @@ export default function ConfiguracoesPage() {
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-500">
                         {u.menus.length === 0 ? <span className="text-amber-600 font-medium">Todos (admin)</span>
-                          : `${u.menus.length} menu(s)`}
+                          : `${u.menus.filter(m => m !== "__none__").length} menu(s)`}
                       </td>
                       <td className="py-3 px-4 text-center">
                         <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${u.ativo ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-600"}`}>

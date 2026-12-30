@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Plus, BookOpen, Edit2, Clock, CheckCircle2, AlertTriangle, Building2, Lock, X, Upload, FileText, Trash2, StickyNote } from "lucide-react"
-import { getSession } from "@/lib/auth"
+import { podeEditar } from "@/lib/permissoes"
 
 const POP_STORAGE_KEY = "ars_pops_extra"
 const POP_PDF_KEY = "ars_pop_pdfs"
@@ -272,14 +272,7 @@ export default function PopPage() {
   const [showPdf, setShowPdf] = useState(false)
 
   useEffect(() => {
-    const session = getSession()
-    const nivel = session?.nivel ?? 99
-    const userId = session?.userId ?? ""
-    const viewOnly: Record<string, string[]> = (() => {
-      try { return JSON.parse(localStorage.getItem("ars_view_only") || "{}") } catch { return {} }
-    })()
-    const isViewOnly = (viewOnly[userId] ?? []).includes("/pop")
-    setCanEdit(nivel <= 2 && !isViewOnly)
+    setCanEdit(podeEditar("/pop"))
     const extras = loadExtraPops()
     setAllPops([...mockData, ...extras])
     setPdfs(loadPdfs())

@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Plus, CalendarDays, Users, FileText, X, Download } from "lucide-react"
 import { getSession } from "@/lib/auth"
+import { podeEditar } from "@/lib/permissoes"
 import { ORCAMENTO_2026 } from "@/data/orcamento-2026"
 import { USUARIOS_BASE } from "@/data/usuarios"
 
@@ -96,8 +97,10 @@ export default function ReunioesPage() {
     setUserNome(session?.nome ?? "")
     setNivel(session?.nivel ?? 5)
     setReunioes(loadReunioes())
+    setCanEdit(podeEditar("/reunioes"))
   }, [])
 
+  const [canEdit, setCanEdit] = useState(false)
   const podeVerTodas = nivel <= 2
 
   const visiveis = reunioes.filter(r => {
@@ -298,9 +301,9 @@ export default function ReunioesPage() {
               {verTodas ? "Todas as reuniões" : "Minhas reuniões"}
             </button>
           )}
-          <Button onClick={handleNova} className="gap-2" style={{ backgroundColor: "#006494" }}>
+          {canEdit && <Button onClick={handleNova} className="gap-2" style={{ backgroundColor: "#006494" }}>
             <Plus className="w-4 h-4" /> Nova Reunião
-          </Button>
+          </Button>}
         </div>
       </div>
 
@@ -392,7 +395,7 @@ export default function ReunioesPage() {
                       <h4 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                         <FileText className="w-4 h-4" /> Pauta
                       </h4>
-                      {(reuniao.criadoPor === userId || nivel <= 2) && (
+                      {canEdit && (reuniao.criadoPor === userId || nivel <= 2) && (
                         <button className="text-xs text-blue-600 hover:underline"
                           onClick={() => { setEditPauta([...reuniao.pauta]); setNovoPautaItem(""); setShowPautaModal(true) }}>
                           Editar
@@ -414,7 +417,7 @@ export default function ReunioesPage() {
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="text-sm font-semibold text-slate-700">Ata / Deliberações</h4>
-                      {(reuniao.criadoPor === userId || nivel <= 2) && (
+                      {canEdit && (reuniao.criadoPor === userId || nivel <= 2) && (
                         <button className="text-xs text-blue-600 hover:underline"
                           onClick={() => { setAtaText(reuniao.ata); setShowAtaModal(true) }}>
                           Editar
@@ -426,7 +429,7 @@ export default function ReunioesPage() {
                   </div>
                 )}
 
-                {!reuniao.ata && reuniao.criadoPor === userId && (
+                {canEdit && !reuniao.ata && reuniao.criadoPor === userId && (
                   <Button variant="outline" className="w-full gap-2"
                     onClick={() => {
                       const template = reuniao.pauta.length > 0

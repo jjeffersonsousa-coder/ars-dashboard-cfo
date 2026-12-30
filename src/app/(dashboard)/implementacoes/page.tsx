@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Plus, Rocket, Clock, CheckCircle2, XCircle, X, FileText, ListChecks, Pencil } from "lucide-react"
-import { getSession } from "@/lib/auth"
+import { podeEditar } from "@/lib/permissoes"
 
 interface Todo {
   id: string
@@ -81,14 +81,7 @@ export default function ImplementacoesPage() {
 
   useEffect(() => {
     setItems(load())
-    const session = getSession()
-    const nivel = session?.nivel ?? 99
-    const userId = session?.userId ?? ""
-    const viewOnly: Record<string, string[]> = (() => {
-      try { return JSON.parse(localStorage.getItem("ars_view_only") || "{}") } catch { return {} }
-    })()
-    const isViewOnly = (viewOnly[userId] ?? []).includes("/implementacoes")
-    setCanEdit(nivel <= 2 && !isViewOnly)
+    setCanEdit(podeEditar("/implementacoes"))
   }, [])
 
   const filtered = filtro === "Todos" ? items : items.filter(d => d.status === filtro)

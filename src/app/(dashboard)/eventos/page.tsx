@@ -9,6 +9,7 @@ import {
   Clock, AlertCircle, Circle, X,
 } from "lucide-react"
 import { getSession } from "@/lib/auth"
+import { podeEditar } from "@/lib/permissoes"
 import { ORCAMENTO_2026 } from "@/data/orcamento-2026"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -409,6 +410,7 @@ export default function EventosPage() {
   const [showNovoModal, setShowNovoModal] = useState(false)
   const [novoNome, setNovoNome] = useState("")
   const [novoDept, setNovoDept] = useState("geral")
+  const [canEdit, setCanEdit] = useState(false)
 
   // Load session and events list
   useEffect(() => {
@@ -417,6 +419,7 @@ export default function EventosPage() {
     setUserNome(session?.nome ?? "")
     setUserNivel(session?.nivel ?? 5)
     setEventosList(loadEventosMeta())
+    setCanEdit(podeEditar("/eventos"))
   }, [])
 
   // Load from localStorage when entering an event
@@ -430,7 +433,7 @@ export default function EventosPage() {
 
   // Auto-save
   useEffect(() => {
-    if (!eventoId) return
+    if (!eventoId || !canEdit) return
     setSaveState("saving")
     clearTimeout(saveTimer.current)
     saveTimer.current = setTimeout(() => {
@@ -438,7 +441,7 @@ export default function EventosPage() {
       setSaveState("saved")
     }, 900)
     return () => clearTimeout(saveTimer.current)
-  }, [data, eventoId])
+  }, [data, eventoId, canEdit])
 
   // ── Update helpers ──
   function upd<K extends keyof EventoData>(key: K, val: EventoData[K]) {
@@ -505,9 +508,9 @@ export default function EventosPage() {
             <h2 className="text-2xl font-bold text-slate-800">Gestão de Eventos</h2>
             <p className="text-slate-500 mt-1">Planejamento e controle de eventos da ARS</p>
           </div>
-          <Button className="gap-2" style={{ backgroundColor: "#006494" }} onClick={() => setShowNovoModal(true)}>
+          {canEdit && <Button className="gap-2" style={{ backgroundColor: "#006494" }} onClick={() => setShowNovoModal(true)}>
             <Plus className="w-4 h-4" /> Novo Evento
-          </Button>
+          </Button>}
         </div>
 
         {eventosVisiveis.length === 0 && (
@@ -642,6 +645,8 @@ export default function EventosPage() {
         ))}
       </div>
 
+      {!canEdit && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Você pode visualizar este evento, mas não alterar.</p>}
+      <fieldset disabled={!canEdit} className="contents">
       {/* ── DASHBOARD ── */}
       {tab === "dashboard" && (
         <div className="space-y-4">
@@ -989,11 +994,11 @@ export default function EventosPage() {
                 <CardTitle className="text-base">Cronograma</CardTitle>
                 <div className="flex gap-1">
                   {(["pre","dia","pos"] as CronoSub[]).map(s => (
-                    <button key={s} onClick={() => setCronoSub(s)}
-                      className={`px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${cronoSub === s ? "text-white border-transparent" : "border-slate-200 text-slate-600 hover:border-blue-300"}`}
+                    <span key={s} role="button" tabIndex={0} onClick={() => setCronoSub(s)} onKeyDown={e => { if (e.key === "Enter") setCronoSub(s) }}
+                      className={`cursor-pointer px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors ${cronoSub === s ? "text-white border-transparent" : "border-slate-200 text-slate-600 hover:border-blue-300"}`}
                       style={cronoSub === s ? { backgroundColor: "#006494" } : {}}>
                       {s === "pre" ? "Pré-Evento" : s === "dia" ? "Dia do Evento" : "Pós-Evento"}
-                    </button>
+                    </span>
                   ))}
                 </div>
               </div>
@@ -1107,6 +1112,7 @@ export default function EventosPage() {
           </CardContent>
         </Card>
       )}
+      </fieldset>
     </div>
   )
 }

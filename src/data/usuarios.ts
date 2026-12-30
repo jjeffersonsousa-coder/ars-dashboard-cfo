@@ -20,6 +20,7 @@ export interface Usuario {
   nivel: NivelAcesso
   ativo: boolean
   menus: string[]      // ex: ["/dashboard", "/orcamento"]. Vazio = todos
+  edita?: string[]     // menus em que cria e edita; sem o campo, vale a regra de src/lib/permissoes.ts
 }
 
 // ── Menus padrão por nível ────────────────────────────────────────────────────

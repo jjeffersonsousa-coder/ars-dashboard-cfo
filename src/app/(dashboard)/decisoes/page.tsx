@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Plus, CheckSquare, Clock, AlertCircle, X, FileText } from "lucide-react"
 import { Input } from "@/components/ui/input"
+import { podeEditar } from "@/lib/permissoes"
 
 interface Decisao {
   id: string
@@ -48,9 +49,11 @@ export default function DecisoesPage() {
   const [selected, setSelected] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [nova, setNova] = useState<Partial<Decisao>>({})
+  const [canEdit, setCanEdit] = useState(false)
 
   useEffect(() => {
     setDecisoes(load())
+    setCanEdit(podeEditar("/decisoes"))
   }, [])
 
   const filtered = decisoes.filter((d) => {
@@ -90,10 +93,10 @@ export default function DecisoesPage() {
           <h2 className="text-2xl font-bold text-slate-800">Decisões Tomadas</h2>
           <p className="text-slate-500 mt-1">Histórico de deliberações institucionais</p>
         </div>
-        <Button className="gap-2" style={{ backgroundColor: "#006494" }} onClick={() => { setNova({ categoria: "Financeiro", data: new Date().toISOString().slice(0, 10) }); setShowModal(true) }}>
+        {canEdit && <Button className="gap-2" style={{ backgroundColor: "#006494" }} onClick={() => { setNova({ categoria: "Financeiro", data: new Date().toISOString().slice(0, 10) }); setShowModal(true) }}>
           <Plus className="w-4 h-4" />
           Registrar Decisão
-        </Button>
+        </Button>}
       </div>
 
       <div className="grid grid-cols-3 gap-4">
@@ -215,7 +218,7 @@ export default function DecisoesPage() {
                 </div>
               )}
 
-              {!detalhe.implementado && (
+              {canEdit && !detalhe.implementado && (
                 <Button size="sm" className="w-full gap-2" style={{ backgroundColor: "#006494" }}
                   onClick={() => {
                     const updated = decisoes.map(d => d.id === detalhe.id ? { ...d, implementado: true } : d)

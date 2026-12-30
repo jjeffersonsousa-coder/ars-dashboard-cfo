@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { getSession } from "@/lib/auth"
+import { podeEditar } from "@/lib/permissoes"
 import {
   Palmtree, AlertTriangle, Clock, CheckCircle2, Calendar,
   Search, X, Edit2, Save, AlertCircle, Stethoscope, Pencil,
@@ -262,10 +262,7 @@ export default function FeriasPage() {
   const [ovr, setOvr] = useState({ periodoAquisitivo: "", limDiasVenc: "", diasVenc: "", diasVencidos: "", nota: "" })
 
   useEffect(() => {
-    const s = getSession()
-    const vo = JSON.parse(localStorage.getItem("ars_view_only") || "{}")
-    const viewOnly = (vo[s?.userId ?? ""] ?? []).includes("/ferias")
-    setCanEdit((s?.nivel ?? 99) <= 2 && !viewOnly)
+    setCanEdit(podeEditar("/ferias"))
 
     const saved = localStorage.getItem(LS_KEY)
     if (saved) setColaboradores(JSON.parse(saved))

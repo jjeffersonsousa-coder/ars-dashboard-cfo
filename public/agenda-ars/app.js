@@ -13,6 +13,8 @@ const CHAVE='agenda-ars-2027-eventos';
 function ler(){try{const v=JSON.parse(localStorage.getItem(CHAVE)||'[]');return Array.isArray(v)?v:[]}catch{return[]}}
 function gravar(v){try{localStorage.setItem(CHAVE,JSON.stringify(v));return true}catch{return false}}
 let meus=ler(),todos=[];
+// no dashboard, só quem tem permissão recebe ?editar=1; aberto como arquivo no computador, sempre edita
+const PODE=location.protocol=='file:'||new URLSearchParams(location.search).has('editar');
 const juntar=()=>{todos=[...EVENTOS,...meus].sort((a,b)=>a.i<b.i?-1:a.i>b.i?1:a.f<b.f?-1:a.f>b.f?1:0)};
 const achar=id=>todos.find(e=>String(e.id)==id);
 
@@ -40,14 +42,14 @@ function tela(){juntar();const b=buscando(),l=modo=='lista'||b;$('#achados').hid
 let tempo;function avisar(t){const a=$('#aviso');a.textContent=t;a.classList.add('on');clearTimeout(tempo);tempo=setTimeout(()=>a.classList.remove('on'),4000)}
 
 const F=$('#ficha'),N=$('#form'),nf=$('#nf');let atual,editando=null;
-function abrir(id){const e=atual=achar(id);if(!e)return;$('#fq').textContent=quando(e);$('#ft').textContent=e.t;$('#fo').textContent=onde(e);$('#fo').hidden=!onde(e);$('#meu').hidden=!e.meu;$('#fx').textContent='Excluir';$('#fz').href='https://wa.me/?text='+encodeURIComponent([e.t,quando(e)+' de 2027',onde(e)].filter(Boolean).join('\n'));F.showModal()}
+function abrir(id){const e=atual=achar(id);if(!e)return;$('#fq').textContent=quando(e);$('#ft').textContent=e.t;$('#fo').textContent=onde(e);$('#fo').hidden=!onde(e);$('#meu').hidden=!e.meu||!PODE;$('#fx').textContent='Excluir';$('#fz').href='https://wa.me/?text='+encodeURIComponent([e.t,quando(e)+' de 2027',onde(e)].filter(Boolean).join('\n'));F.showModal()}
 function formulario(e){editando=e?e.id:null;nf.reset();$('#erro').textContent='';$('#nt').textContent=e?'Editar evento':'Novo evento';const c=nf.elements;
 c.t.value=e?e.t:'';c.l.value=e?e.l:'';c.i.value=e?e.i:(modo=='mes'&&S)||'';c.f.value=e&&e.f!=e.i?e.f:'';$$('#regs input').forEach(x=>x.checked=!!e&&e.r.includes(+x.value));N.showModal();c.t.focus()}
 nf.onsubmit=ev=>{ev.preventDefault();const c=nf.elements,t=c.t.value.trim(),i=c.i.value,f=c.f.value||i,erro=(m,x)=>{$('#erro').textContent=m;x.focus()};
 if(!t)return erro('Escreva o nome do evento.',c.t);if(!i||!i.startsWith('2027'))return erro('Escolha um dia de 2027 para o começo.',c.i);if(!f.startsWith('2027'))return erro('Escolha um dia de 2027 para o fim.',c.f);if(f<i)return erro('O fim precisa ser no mesmo dia do começo ou depois.',c.f);
 const e={id:editando||'n'+Date.now().toString(36),t,i,f,l:c.l.value.trim(),r:$$('#regs input:checked').map(x=>+x.value),meu:true},v=[...meus.filter(x=>x.id!=e.id),e];
 if(!gravar(v))return erro('Não foi possível salvar neste navegador.',c.t);const novo=!editando;meus=v;M=mes(i);S=i;$('#q').value='';$('#r').value='';N.close();tela();avisar(novo?'Evento criado.':'Evento atualizado.')};
-$('#criar').onclick=()=>formulario();$('#nc').onclick=()=>N.close();$('#fe').onclick=()=>{F.close();formulario(atual)};
+$('#criar').hidden=!PODE;$('#criar').onclick=()=>formulario();$('#nc').onclick=()=>N.close();$('#fe').onclick=()=>{F.close();formulario(atual)};
 $('#fx').onclick=()=>{const b=$('#fx');if(b.textContent=='Excluir'){b.textContent='Confirmar exclusão';return}const v=meus.filter(x=>x.id!=atual.id);if(!gravar(v))return avisar('Não foi possível excluir.');meus=v;F.close();tela();avisar('Evento excluído.')};
 $('#fc').onclick=()=>{const e=atual,x=dt(e.f);x.setDate(x.getDate()+1);const c=s=>s.replace(/-/g,''),t=s=>s.replace(/([,;\\])/g,'\\$1'),ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Agenda 2027//PT','BEGIN:VEVENT',`UID:agenda-2027-${e.id}`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g,'')}`,`DTSTART;VALUE=DATE:${c(e.i)}`,`DTEND;VALUE=DATE:${c(iso(x))}`,`SUMMARY:${t(e.t)}`,...(onde(e)?[`LOCATION:${t(onde(e))}`]:[]),'END:VEVENT','END:VCALENDAR'].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='evento.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3)};
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-ev]');if(b)abrir(b.dataset.ev);if(ev.target==F)F.close()});
